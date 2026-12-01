@@ -62,7 +62,7 @@ TZ = ZoneInfo(os.environ.get("TZ", "Asia/Manila"))
 
 # ---- mechanics (env-overridable so the numbers can be tuned without a code change) ----
 BRAND = "gopyesta"
-GAME_NAME = "Lucky Ferris Wheel"
+GAME_NAME = "Kalesa Race"   # 2026-12-01: was "Lucky Ferris Wheel" (same fw2 server, new player page)
 PRIZE_WEIGHT_SCALE = 10000  # each weight = intended percent * this, so dividing back out gives an EXACT display percent (e.g. 0.01%) with no float rounding anywhere
 _DEFAULT_PRIZES = [[17, 950000], [27, 50000], [37, 0], [77, 0], [177, 0], [777, 0]]  # 2026-10-30: 95%/5%, with 37/77/177/777 kept in the ladder at 0% -- display-only tiers the frontend shows on the cabins but pick_prize() (LIVE_PRIZES, p>0 only) can never actually draw
 # 2026-11-22 (JD): amounts may carry centavos (7.77-style marketing ladder); weights stay ints
@@ -549,7 +549,7 @@ def make_link():
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
         stopped, stop_note = kill_switch_status(cur)
         if stopped:
-            return jsonify({"error": "stopped", "msg": "Hinarang ang wheel ngayon" + (f" ({stop_note})" if stop_note else "") + " — hindi makakagawa ng bagong link."}), 409
+            return jsonify({"error": "stopped", "msg": "Naka-pause ang race ngayon" + (f" ({stop_note})" if stop_note else "") + " — hindi makakagawa ng bagong link."}), 409
         user = find_user(cur, account)
         if not user:
             return jsonify({"error": "account not found"}), 404
@@ -711,7 +711,7 @@ def enable_spin():
         cur_row = rows[-1] if rows else None
         if not cur_row or cur_row["status"] != "open":
             return jsonify({"error": "no_open_round",
-                            "msg": "Walang bukas na round — kailangan munang pumili ng cabin ang player."}), 409
+                            "msg": "Walang bukas na round — kailangan munang pumili ng kalesa ang player."}), 409
         cur.execute("UPDATE fw_spins SET bet_override=%s, bet_override_note=%s WHERE id=%s AND status='open'",
                     (ms() if enable else None, note if enable else None, cur_row["id"]))
         s = summary(cur, user, date)
@@ -796,7 +796,7 @@ def pick(code):
     except (TypeError, ValueError):
         cabin = 0
     if not 1 <= cabin <= N:
-        return jsonify({"error": "bad_cabin", "msg": "Pumili ng cabin 1 hanggang %d." % N}), 400
+        return jsonify({"error": "bad_cabin", "msg": "Pumili ng kalesa 1 hanggang 6."}), 400
     conn = db(autocommit=False)
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -811,7 +811,7 @@ def pick(code):
         stopped, stop_note = kill_switch_status(cur)
         if stopped:
             conn.rollback()
-            return jsonify({"error": "stopped", "msg": "Hinarang ang wheel ngayon" + (f" ({stop_note})" if stop_note else "") + "."}), 409
+            return jsonify({"error": "stopped", "msg": "Naka-pause ang race ngayon" + (f" ({stop_note})" if stop_note else "") + "."}), 409
         rows = spins_for(cur, sess["user_id"], date)
         cur_row = rows[-1] if rows else None
         user = {"user_id": sess["user_id"], "account": sess["account"], "real_name": sess["name"]}
@@ -827,18 +827,18 @@ def pick(code):
             cur.execute("UPDATE fw_spins SET cabin=%s, tier=0, need=%s WHERE id=%s", (cabin, need_amt, cur_row["id"]))
         elif len(rows) >= ROUNDS_PER_DAY:
             conn.rollback()
-            return jsonify({"error": "done", "msg": "Tapos na ang ikot mo ngayong araw. Pumili ulit bukas."}), 409
+            return jsonify({"error": "done", "msg": "Tapos na ang races mo ngayong araw. Balik bukas."}), 409
         elif ENTRY_MODE == "deposit" and len(rows) + 1 > (s.get("playsTotal") or 0):
             # deposit mode: a new round exists only when a NEW qualifying deposit backs it
             conn.rollback()
-            return jsonify({"error": "no_new_deposit", "msg": "Walang bagong deposit pa — bawat ₱%d na deposit = 1 ikot. Mag-deposit muna para sa susunod." % MIN_DEPOSIT}), 409
+            return jsonify({"error": "no_new_deposit", "msg": "Walang bagong deposit pa — bawat ₱%d na deposit = 1 race. Mag-deposit muna para sa susunod." % MIN_DEPOSIT}), 409
         elif ENTRY_MODE != "deposit" and need_amt <= 0:
             # Backend enforcement, not just the frontend/canPick hint: a round can only be created
             # when there is a genuinely NEW, unconsumed deposit to fund it (need_amt > 0). This is
             # the exact gate that was missing in the 2026-10-29 incident -- never rely on canPick
             # alone, since this route can be called directly.
             conn.rollback()
-            return jsonify({"error": "no_new_deposit", "msg": "Walang bagong deposit pa. Mag-deposit muna para sa susunod na ikot."}), 409
+            return jsonify({"error": "no_new_deposit", "msg": "Walang bagong deposit pa. Mag-deposit muna para sa susunod na race."}), 409
         else:
             cur.execute(
                 "INSERT INTO fw_spins (code, user_id, account, biz_date, round_no, cabin, tier, need, status, created_at) "
@@ -873,12 +873,12 @@ def spin(code):
         stopped, stop_note = kill_switch_status(cur)
         if stopped:
             conn.rollback()
-            return jsonify({"error": "stopped", "msg": "Hinarang ang wheel ngayon" + (f" ({stop_note})" if stop_note else "") + "."}), 409
+            return jsonify({"error": "stopped", "msg": "Naka-pause ang race ngayon" + (f" ({stop_note})" if stop_note else "") + "."}), 409
         out, s = _session_state(cur, sess)
         c = s["cur"]
         if not c:
             conn.rollback()
-            return jsonify({"error": "no_pick", "msg": "Pumili muna ng cabin.", **out}), 409
+            return jsonify({"error": "no_pick", "msg": "Pumili muna ng kalesa.", **out}), 409
         if c["status"] == "paid":
             conn.rollback()
             return jsonify({"ok": True, "spun": False, "already": True, **out})
