@@ -3,214 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gopyesta Kalesa Race · Link maker</title>
+<meta name="description" content="Agents make Kalesa Race player links, watch the daily budget and pause the game.">
+<title>Kalesa Race link maker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Shrikhand&family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap">
 <style>
-:root{
-  color-scheme: dark;
-  --night:#06111f; --panel:rgba(8,22,38,.84); --line:rgba(255,210,74,.28); --ink:#f7f3ea; --mute:#a9bfd6;
-  --bulb:#ffd24a; --coral:#ff4d5e; --teal:#4cd07d; --plum:#e23b3b; --bad:#ffb0b0;
-  --display:"Mountains of Christmas","Shrikhand","Georgia",serif; --body:"Figtree",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
-  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
-}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:var(--night);position:relative;color:var(--ink);font:15px/1.5 var(--body);padding-inline:16px}
-img{max-width:100%}
-[hidden]{display:none!important}
-button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:2px solid var(--bulb);outline-offset:2px}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 82% 12%,rgba(240,246,255,.6) 0 4.5%,rgba(200,220,255,.18) 7%,transparent 16%),linear-gradient(180deg,rgba(8,26,58,.62) 0%,rgba(6,20,44,.74) 50%,rgba(3,9,20,.94) 100%),url("bg.jpg") center 30%/cover no-repeat,var(--night);filter:saturate(.8)}
-.card,.stage,.panel{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.logo{display:block;width:clamp(170px,32vw,320px);height:auto;filter:drop-shadow(0 8px 22px rgba(0,0,0,.45))}
-.xmas{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.flake{position:absolute;top:-6%;color:#fff;opacity:var(--o);font-size:var(--s);line-height:1;animation:snow var(--dur) linear infinite;animation-delay:var(--dl);text-shadow:0 0 6px rgba(255,255,255,.75)}
-@keyframes snow{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--dx),56vh) rotate(180deg)}100%{transform:translate(calc(var(--dx) * -1),112vh) rotate(360deg)}}
-.twinkle{position:absolute;width:var(--w);opacity:0;animation:twinkle var(--dur) ease-in-out forwards;filter:drop-shadow(0 0 8px rgba(255,214,110,.9))}
-@keyframes twinkle{0%{opacity:0;transform:scale(.3) rotate(0)}30%{opacity:.95;transform:scale(1) rotate(15deg)}70%{opacity:.8;transform:scale(.9) rotate(30deg)}100%{opacity:0;transform:scale(.4) rotate(50deg)}}
-.lights{position:absolute;left:0;top:0;width:100%;height:46px}
-.lights .bulb{animation:blink 1.4s ease-in-out infinite alternate}
-.lights .bulb:nth-child(odd){animation-delay:.7s}
-@keyframes blink{from{opacity:1}to{opacity:.35}}
-.snowbank{position:absolute;left:-10%;right:-10%;bottom:-8%;height:26vh;background:radial-gradient(ellipse at 25% 85%,rgba(235,245,255,.20),transparent 60%),radial-gradient(ellipse at 75% 90%,rgba(235,245,255,.16),transparent 60%)}
-.sleighlayer{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.sleigh{position:absolute;left:-30%;width:clamp(150px,22vw,260px);animation:sleigh var(--dur) linear forwards;filter:drop-shadow(0 0 10px rgba(255,220,140,.55))}
-@keyframes sleigh{0%{transform:translate(0,0)}50%{transform:translate(75vw,-3vh)}100%{transform:translate(150vw,-7vh)}}
-@media (prefers-reduced-motion:reduce){.flake,.twinkle,.sleigh,.lights .bulb{animation:none}#snow,#stars,#sleigh{display:none}}
-.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding-block:14px 48px;display:grid;gap:14px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{font-family:var(--display);font-size:clamp(22px,4vw,34px);line-height:1;color:var(--bulb);letter-spacing:.03em;text-shadow:0 0 18px rgba(255,210,74,.5),0 2px 0 #7a0f1c}
-.brand small{display:block;font:600 11px/1.6 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-shadow:none;margin-top:6px}
-.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:14px}
-.who b{color:var(--ink)}
-.btn{border:0;border-radius:999px;padding:10px 18px;font-weight:800;background:var(--bulb);color:#2a1d00}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.small{padding:6px 12px;font-size:13px}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
-@media (max-width:880px){.grid{grid-template-columns:1fr;gap:14px}}
-.demo{margin:0;font-size:12px;font-weight:700;color:#2a1d00;background:var(--bulb);border-radius:999px;padding:4px 12px;justify-self:center;text-align:center}
-
-/* stage + wheel (SVG ferris wheel ported from the Oct-23 raw export) */
-.stage{position:relative;background:rgba(24,18,60,.28);border:1px solid var(--line);border-radius:22px;padding:18px;overflow:hidden}
-.wheelbox{position:relative;width:100%;max-width:470px;aspect-ratio:400/452;margin:0 auto;touch-action:manipulation}
-.wheelbox svg.wheel{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.wheelbox canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
-.wheel .bulb{fill:#ffa640;animation:chase 2.8s linear infinite}
-.wheel .bulb.b1{animation-delay:-.7s;fill:#ff3b3b}.wheel .bulb.b3{fill:#3fd17a}.wheel .bulb.b2{animation-delay:-1.4s}.wheel .bulb.b3{animation-delay:-2.1s}
-.spinning .wheel .bulb{animation-duration:1.2s}
-@keyframes chase{0%,55%,100%{opacity:1}25%{opacity:.3}}
-.wheel .star{fill:#fff;opacity:.55}
-.wheel .star.tw{animation:twk 3.4s ease-in-out infinite}
-@keyframes twk{50%{opacity:.12}}
-.prompt{display:grid;place-items:center;min-height:50px;margin:2px 0 4px;text-align:center}
-.prompt>*{grid-area:1/1}
-.count{font-family:var(--display);font-size:clamp(30px,6vw,40px);line-height:1;color:var(--bulb);text-shadow:0 0 16px rgba(255,207,90,.55),0 3px 0 #7a2410;pointer-events:none;opacity:0}
-.count.on{animation:pop 1s ease-out}
-@keyframes pop{0%{opacity:0;transform:scale(1.6)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.85)}}
-.spinrow{display:flex;justify-content:center;align-items:center;min-height:74px;margin-top:4px}
-.gondola{position:absolute;left:50%;top:0;width:18.5%;height:19.5%;transform:translate(-50%,0);transform-origin:50% 0;border:0;padding:0;background:none;z-index:20;cursor:default;-webkit-tap-highlight-color:transparent;will-change:transform}
-.armed .gondola{cursor:pointer}
-.gondola .hook{position:absolute;left:50%;top:0;width:3px;height:19%;transform:translateX(-50%);background:linear-gradient(90deg,#b9ae9a,#f4ecdc,#b9ae9a);border-radius:2px}
-.gondola .hook::before{content:"";position:absolute;left:50%;top:-4px;width:9px;height:9px;border-radius:50%;transform:translateX(-50%);background:#f6efe0;border:2px solid #4a5a6a;box-sizing:border-box}
-.gondola .cab{position:absolute;left:4%;right:4%;top:17%;bottom:0;border-radius:26% 26% 18% 18%/20% 20% 16% 16%;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff) 0%,var(--c) 38%,color-mix(in srgb,var(--c) 72%,#000) 100%);
-  box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.35),0 5px 10px rgba(0,0,0,.45);transition:transform .2s,filter .35s,box-shadow .3s}
-.gondola .roof{position:absolute;left:-6%;right:-6%;top:-6%;height:21%;border-radius:999px 999px 5px 5px;background:linear-gradient(#2a6a46,#123d28 70%,#0a2618);box-shadow:inset 0 4px 0 #f2f7ff,0 2px 0 rgba(0,0,0,.4),0 0 8px rgba(255,210,74,.45)}
-.gondola .roof::after{content:"";position:absolute;left:50%;bottom:78%;width:34%;height:120%;transform:translateX(-50%);background:linear-gradient(#e02a33,#7a0a10);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 3px rgba(255,210,74,.7))}
-.gondola .glass{position:absolute;left:12%;right:12%;top:22%;height:22%;border-radius:5px;background:radial-gradient(circle at 50% 60%,#fff3c4,#ffd24a 55%,#7a4a00);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(0,0,0,.3);display:grid;place-items:center;
-  font:800 clamp(8px,1.9vw,11px)/1 var(--body);color:#2a0a00;letter-spacing:.04em}
-.gondola .cab::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(90deg,transparent 0 22%,rgba(120,40,0,.28) 22% 25%);pointer-events:none}
-.gondola .win{position:absolute;left:11%;right:11%;top:51%;bottom:12%;border-radius:7px;background:linear-gradient(#fffdf6,#f3ead6);box-shadow:inset 0 0 0 1.5px rgba(60,30,0,.22),0 1px 0 rgba(255,255,255,.35);display:grid;place-items:center;overflow:hidden}
-.gondola .q,.fly .q{position:relative;font-family:var(--display);font-size:clamp(17px,3.9vw,23px);color:#b3121b;line-height:1}
-.fly{position:absolute;z-index:35;border-radius:7px;background:linear-gradient(#fffdf6,#f3ead6);box-shadow:0 0 0 2px #ffcf5a,0 8px 16px rgba(0,0,0,.5);display:grid;place-items:center;pointer-events:none;--up:-14px;--s:1.18;animation:fly .2s ease-in-out forwards}
-.fly:not(.front){z-index:34;--up:10px;--s:.92;box-shadow:0 0 0 2px rgba(255,207,90,.6),0 4px 10px rgba(0,0,0,.45)}
-@keyframes fly{0%{transform:none}25%{transform:translate(calc(var(--dx)*.12),calc(var(--dy)*.12 + var(--up))) scale(var(--s))}75%{transform:translate(calc(var(--dx)*.88),calc(var(--dy)*.88 + var(--up))) scale(var(--s))}100%{transform:translate(var(--dx),var(--dy))}}
-.gondola.lift .win{background:rgba(20,16,50,.6);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
-.gondola.lift .win>span{visibility:hidden}
-.gondola .lbl{position:relative;font:800 clamp(13px,3.5vw,19px)/1 var(--mono);color:#2a1300;letter-spacing:-.03em;white-space:nowrap}
-.gondola .lbl.big{color:#c0141e}
-.gondola .win>span{display:inline-block}
-.gondola.flip .win>span{animation:flipin .45s ease-out both;animation-delay:var(--fd,0s)}
-.gondola.open .win>span{animation:flipopen .8s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes flipin{0%{transform:rotateY(90deg);opacity:0}100%{transform:none;opacity:1}}
-@keyframes flipopen{0%{transform:rotateY(90deg) scale(.4);opacity:0}55%{transform:rotateY(-12deg) scale(1.3);opacity:1}100%{transform:none}}
-.armed .gondola .cab{animation:invite 1.6s ease-in-out infinite;animation-delay:var(--d)}
-@keyframes invite{50%{box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.35),0 0 0 2px rgba(255,207,90,.85),0 0 16px rgba(255,207,90,.55)}}
-.armed .gondola:hover .cab,.armed .gondola:focus-visible .cab{transform:scale(1.06)}
-.gondola.picked{z-index:30}
-.gondola.picked .cab{transform:scale(1.1);animation:pickbounce .7s cubic-bezier(.3,1.6,.5,1) both;box-shadow:0 0 0 3px #ffcf5a,0 0 18px rgba(255,207,90,.85),0 5px 10px rgba(0,0,0,.45)}
-@keyframes pickbounce{0%{transform:scale(1)}40%{transform:translateY(-6%) scale(1.2)}100%{transform:scale(1.1)}}
-.gondola.dim .cab{filter:grayscale(.7) brightness(.6);animation:none}
-.gondola.mine .cab{box-shadow:0 0 0 3px #fff,0 0 18px var(--c),0 0 32px var(--c)}
-.gondola.mine::after{content:"PILI MO";position:absolute;left:50%;bottom:-16%;transform:translateX(-50%);white-space:nowrap;font:800 9px var(--body);letter-spacing:.06em;color:#2a1300;background:var(--bulb);padding:2px 7px;border-radius:999px}
-@media (prefers-reduced-motion:reduce){.gondola .cab,.wheel .bulb,.wheel .star{animation:none!important}}
-.hint{text-align:center;color:var(--mute);font-size:14px;min-height:42px;margin-top:6px}
-.hint b{color:var(--bulb)}
-.status{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.live{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;background:rgba(14,10,40,.7);border:1px solid var(--line);color:var(--mute)}
-.live i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
-.live.on{color:#062823;background:var(--teal);border-color:var(--teal)}.live.on i{background:#062823;animation:blinkdot 1s infinite}
-@keyframes blinkdot{50%{opacity:.2}}
-.clock{font:700 13px var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
-.startpick{font:800 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(20,12,50,.8);border:1px solid var(--bulb);padding:4px 12px;border-radius:999px}
-.startpick:empty{display:none}
-.btn.start{font-family:var(--display);font-weight:400;font-size:clamp(22px,4vw,30px);letter-spacing:.06em;padding:12px 56px;background:linear-gradient(#ffe08a,#ffb030 60%,#e0841a);color:#4a1d00;box-shadow:0 6px 0 #a3520c,0 0 24px rgba(255,190,70,.5);animation:startpulse 1.4s ease-in-out infinite}
-.btn.start:active{transform:translateY(4px);box-shadow:0 2px 0 #a3520c,0 0 20px rgba(255,190,70,.6)}
-@keyframes startpulse{50%{box-shadow:0 6px 0 #a3520c,0 0 40px rgba(255,210,90,.85)}}
-@media (prefers-reduced-motion:reduce){.btn.start{animation:none}}
-
-/* ledger cards */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
-.stack{display:flex;flex-direction:column;gap:14px}
-h2{font:800 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0 0 12px}
-.today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stat .k{font-size:11px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
-.stat .v{font:700 20px var(--mono);font-variant-numeric:tabular-nums}
-.bar{height:8px;border-radius:9px;background:rgba(14,10,40,.7);overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--bulb));width:0;transition:width .5s}
-.next{font-size:13px;color:var(--mute);margin-top:6px}
-.hist{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto;font-size:13.5px}
-.hist li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
-.hist li span:last-child{font-family:var(--mono);color:var(--bulb);white-space:nowrap}
-.hist .empty{color:var(--mute);border:0}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.week div{border-radius:10px;background:rgba(14,10,40,.7);border:1px solid var(--line);padding:6px 2px;text-align:center;font-size:11px;color:var(--mute);min-width:0}
-.week div b{display:block;font:700 12px var(--mono);color:var(--ink);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
-.week .paid{border-color:var(--teal)}.week .paid b{color:var(--teal)}
-.week .pending{border-color:var(--bulb)}.week .pending b{color:var(--bulb)}
-.week .today{outline:2px solid var(--plum);outline-offset:1px}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
-.kv:first-of-type{border-top:0}
-.kv span:last-child{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
-.ok{color:var(--teal)}.bad{color:var(--coral)}.warn{color:var(--bulb)}
-.rules{margin:0;padding-left:20px;font-size:13.5px;color:var(--ink);display:flex;flex-direction:column;gap:8px}
-.rules li::marker{color:var(--bulb);font-weight:800}
-.rules b{color:var(--bulb)}
-.goal{margin-top:6px}.goal .kv{border-top:0;padding-bottom:2px}
-.note{font-size:12.5px;color:var(--mute);margin:10px 0 0;line-height:1.5}
-.gid{font:600 12px var(--mono);color:var(--bulb);background:rgba(255,207,90,.12);border:1px solid rgba(255,207,90,.35);padding:3px 8px;border-radius:999px}
-.agree{display:flex;align-items:flex-start;gap:10px;text-align:left;font-size:14px;cursor:pointer;line-height:1.4}
-.agree input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--bulb)}
-.agree.nudge{animation:nudge .4s}
-@keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--bulb);text-decoration:underline;cursor:pointer}
-.tnc{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:0 16px;text-align:left}
-.tnc summary{cursor:pointer;padding:14px 0;font-weight:700}
-.tnc h3{font-family:var(--display);font-weight:400;font-size:18px;margin:0 0 10px;color:var(--bulb)}
-.tnc ol{margin:0 0 12px;padding-left:20px;display:grid;gap:9px;font-size:13.5px;max-width:65ch}
-.tnc li::marker{color:var(--mute);font-family:var(--mono);font-size:12px}
-.tnc .small{font-size:12px;color:var(--mute);margin:0 0 16px}
-
-/* win pop-up */
-.jp{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.78);backdrop-filter:blur(3px);overflow:hidden}
-.jp canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.jp-card{position:relative;width:min(420px,100%);text-align:center;border-radius:24px;padding:26px 22px 22px;background:radial-gradient(circle at 50% 0%,#4a2a7a,#1c1440 70%);border:3px solid var(--bulb);box-shadow:0 0 0 6px rgba(255,207,90,.18),0 0 60px rgba(255,207,90,.45),0 24px 70px #000c;display:grid;gap:8px;animation:jpIn .55s cubic-bezier(.2,1.4,.4,1)}
-@keyframes jpIn{0%{transform:scale(.4) rotate(-6deg);opacity:0}100%{transform:scale(1);opacity:1}}
-.jp-title{font-family:var(--display);font-weight:400;font-size:clamp(34px,9vw,52px);line-height:1;margin:0;color:#fff;text-shadow:0 0 18px #ffcf5a,0 4px 0 #c4502a}
-.jp-sub{font:700 13px var(--mono);letter-spacing:1px;margin:0;color:var(--mute)}
-.jp-amt{font:800 clamp(44px,12vw,72px)/1.05 var(--mono);color:var(--bulb);text-shadow:0 0 24px rgba(255,207,90,.7);margin:4px 0}
-.jp-note{margin:0 0 8px;font-size:14px;color:var(--ink)}
-
-/* admin (link maker) */
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:14px}
-.panel h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0;color:var(--bulb);letter-spacing:0;text-transform:none}
-.hintp{margin:0;color:var(--mute);font-size:13px}
-.field{display:grid;gap:6px;text-align:left}
-.field>span{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute);font-weight:600}
-.inp{font:700 16px var(--mono);background:rgba(14,10,40,.7);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
-.tierbox{border-radius:12px;padding:12px 14px;background:rgba(0,0,0,.25);font-size:14px}
-.tierbox b{color:var(--bulb)}
-.tierbox.bad b{color:var(--bad)}
-.offerbox{border-radius:12px;padding:12px 14px;border:1px dashed var(--line);font-size:13.5px;display:grid;gap:6px}
-.offerbox strong{font-family:var(--display);font-weight:400;font-size:17px;color:var(--bulb)}
-.offerbox p{margin:0}
-.offerbox .small{font-size:12px;color:var(--mute)}
-.linkrow{display:flex;gap:8px;align-items:center}
-.linkrow code{flex:1;min-width:0;font:500 12px var(--mono);background:rgba(14,10,40,.7);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;white-space:nowrap}
-.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.money{display:flex;align-items:center;gap:8px}
-.money span{font-family:var(--mono);color:var(--mute)}
-.preview-label{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute);font-weight:600;text-align:center;margin:0}
-.flash{position:fixed;left:16px;right:16px;bottom:16px;background:#000c;color:#fff;padding:12px;border-radius:10px;text-align:center;font-size:14px;z-index:60}
+/* Hallmark · shape: app screen · genre: playful · theme: brand (Kalesa Race game) · redesign: restyle
+ * paper: #3a0d14 maroon · accent: #ffc23a sun gold · display: Lilita One · body: Nunito
+ * nav: top bar, logo and the page name · signature: the live player view beside the rules · states: gate, lookup, link, capped, stopped, empty list
+ * axes: maroon/Lilita/gold · posture: tool · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, an app screen keeps its tool layout; the game's own player view carries the identity instead of ornament */
+/* Hallmark · dropped snow, stars, sleigh, Community Game — Lucky Ferris Wheel · the Christmas decor and the old wheel rules card were hidden leftovers of the Lucky Ferris Wheel page */
+/* Hallmark · reworded "Community Game — Kalesa Race" to "Community game: Kalesa Race" · 30a named the emoji in front of it */
+/* Hallmark · answered F4 · STOP ALL is the one destructive control, red on purpose; the gold button stays the only primary */
+@import url("./tokens.css");
+@import url("./base.css");
+body{background:radial-gradient(120% 60% at 50% 0,var(--color-glow) 0,var(--color-paper) 60%) var(--color-paper);min-height:100vh}
+.xmas,.sleighlayer,#oldWheel,.jp{display:none}
+.topbar{max-width:var(--container);margin:0 auto;padding:var(--space-md) var(--gutter) 0;display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap}
+.topbar img{width:132px;height:auto}
+.topbar h1{font-size:var(--text-2xl);color:var(--color-accent);max-width:none}
+.topbar p{color:var(--color-muted);font-size:var(--text-sm)}
+.topbar .open{margin-left:auto}
+.wrap{max-width:var(--container);margin:0 auto;padding:var(--space-md) var(--gutter) var(--space-xl);display:grid;gap:var(--space-md)}
+.panel{background:var(--color-paper-2);border:var(--rule-hair) solid var(--color-rule);border-radius:var(--radius-card);padding:var(--space-lg);box-shadow:var(--shadow-card);display:grid;gap:var(--space-md);min-width:0;color:var(--color-ink)}
+.panel h2,.preview-label{font-size:var(--text-section);color:var(--color-accent)}
+.preview-label{margin:var(--space-xs) 0 0;max-width:none}
+.stack-md{display:grid;gap:var(--space-md)}
+.hintp{color:var(--color-muted);font-size:var(--text-sm);line-height:1.55;max-width:75ch}
+.hintp b,.offerbox b,.tierbox b{color:var(--color-ink)}
+.field{display:grid;gap:var(--space-xs)}
+.field>span{font-weight:800;font-size:var(--text-sm);color:var(--color-muted)}
+.inp{height:44px;border-radius:var(--radius-control);border:2px solid var(--color-rule);background:var(--color-paper-3);color:var(--color-ink);font:700 var(--text-md) var(--font-body);padding:0 var(--space-sm);min-width:0}
+.inp::placeholder{color:var(--color-muted);opacity:.7}
+.inp:hover{border-color:var(--color-muted)}
+.inp:focus-visible{outline:2px solid var(--color-focus);outline-offset:1px;border-color:var(--color-accent)}
+.inp:disabled{background:var(--color-paper-2);color:var(--color-muted);border-color:var(--color-rule);cursor:not-allowed}
+.btn{min-height:40px;border:0;border-radius:var(--radius-control);background:var(--color-accent);color:var(--color-accent-ink);font:900 var(--text-sm) var(--font-body);padding:0 var(--space-md);cursor:pointer;box-shadow:0 3px 0 var(--color-shadow);transition:transform var(--dur-micro) var(--ease-out),filter var(--dur-micro) var(--ease-out)}
+.btn.small{min-height:36px;padding:0 var(--space-sm)}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(2px)}
+.btn:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.btn:disabled{background:var(--color-paper-3);color:var(--color-muted);box-shadow:none;cursor:not-allowed;filter:none;transform:none}
+.btn.ghost{background:transparent;color:var(--color-ink);border:2px solid var(--color-rule);box-shadow:none}
+.btn.ghost:hover{border-color:var(--color-muted);filter:none}
+.btn.danger{background:var(--color-danger);color:var(--color-ink)}
+.btn.resume{background:var(--color-go);color:var(--color-ink)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+.btnrow{display:flex;flex-wrap:wrap;gap:var(--space-xs);align-items:center}
+.tierbox{font-size:var(--text-sm);color:var(--color-muted);line-height:1.6}
+.tierbox.bad b{color:var(--color-error)}
+.tierbox code,.linkrow code{font-family:var(--font-mono)}
+.offerbox{border-top:var(--rule-hair) solid var(--color-rule);padding-top:var(--space-md);display:grid;gap:var(--space-xs);font-size:var(--text-sm);color:var(--color-muted)}
+.offerbox strong{font:400 var(--text-title) var(--font-display);color:var(--color-ink);letter-spacing:var(--tracking-display)}
+.offerbox table{font-variant-numeric:tabular-nums}
+.linkrow{display:flex;gap:var(--space-xs)}
+.linkrow code{flex:1;min-width:0;font-size:var(--text-sm);background:var(--color-paper-3);border:var(--rule-hair) solid var(--color-rule);border-radius:var(--radius-control);padding:var(--space-sm);overflow-x:auto;white-space:nowrap;color:var(--color-accent-2)}
+.money{display:flex;align-items:center;gap:var(--space-xs)}
+.money span{color:var(--color-muted);font-weight:800}
+.linkbtn{background:none;border:0;padding:0;color:var(--color-accent-2);font:800 var(--text-sm) var(--font-body);text-decoration:underline;text-underline-offset:.16em;cursor:pointer}
+.linkbtn:hover{color:var(--color-accent)}
+.linkbtn:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.gid{color:var(--color-muted);font-size:var(--text-xs)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-columns);align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.preview{justify-items:center;padding:var(--space-sm)}
+.preview iframe{display:block;width:100%;max-width:430px;height:1480px;border:0;border-radius:var(--radius-control);background:var(--color-paper)}
+.preview:focus-within,iframe:focus,iframe:focus-visible{outline:3px solid var(--color-focus);outline-offset:-3px}
+.rules-card h3{font:900 var(--text-sm) var(--font-body);color:var(--color-accent);letter-spacing:0}
+.rules-card .meta{color:var(--color-muted);font-size:var(--text-sm)}
+.rules-card .meta b{color:var(--color-ink)}
+.rules-card ul{margin:0;padding-left:var(--space-lg);display:grid;gap:var(--space-2xs);font-size:var(--text-sm)}
+.rules-card li::marker{color:var(--color-accent)}
+.rules-card .fine{color:var(--color-muted);font-size:var(--text-sm)}
+.flash{position:fixed;left:var(--space-md);right:var(--space-md);bottom:var(--space-md);z-index:var(--z-toast);background:var(--color-paper-3);color:var(--color-ink);border:2px solid var(--color-accent);border-radius:var(--radius-control);padding:var(--space-sm);text-align:center;font-size:var(--text-sm)}
 </style>
 </head>
 <body>
 
-<div class="xmas" aria-hidden="true">
-  <div id="snow"></div>
-  <div id="stars"></div>
-  <svg class="lights" viewBox="0 0 1200 46" preserveAspectRatio="none"><path d="M0 6 Q100 30 200 6 Q300 30 400 6 Q500 30 600 6 Q700 30 800 6 Q900 30 1000 6 Q1100 30 1200 6" fill="none" stroke="#1d3a2a" stroke-width="2"/><g><ellipse class="bulb" cx="25" cy="19" rx="5" ry="8" fill="#ff3b3b" style="filter:drop-shadow(0 0 5px #ff3b3b)"/><ellipse class="bulb" cx="75" cy="25" rx="5" ry="8" fill="#ffd24a" style="filter:drop-shadow(0 0 5px #ffd24a)"/><ellipse class="bulb" cx="125" cy="25" rx="5" ry="8" fill="#3fd17a" style="filter:drop-shadow(0 0 5px #3fd17a)"/><ellipse class="bulb" cx="175" cy="19" rx="5" ry="8" fill="#5fb4ff" style="filter:drop-shadow(0 0 5px #5fb4ff)"/><ellipse class="bulb" cx="225" cy="19" rx="5" ry="8" fill="#ff3b3b" style="filter:drop-shadow(0 0 5px #ff3b3b)"/><ellipse class="bulb" cx="275" cy="25" rx="5" ry="8" fill="#ffd24a" style="filter:drop-shadow(0 0 5px #ffd24a)"/><ellipse class="bulb" cx="325" cy="25" rx="5" ry="8" fill="#3fd17a" style="filter:drop-shadow(0 0 5px #3fd17a)"/><ellipse class="bulb" cx="375" cy="19" rx="5" ry="8" fill="#5fb4ff" style="filter:drop-shadow(0 0 5px #5fb4ff)"/><ellipse class="bulb" cx="425" cy="19" rx="5" ry="8" fill="#ff3b3b" style="filter:drop-shadow(0 0 5px #ff3b3b)"/><ellipse class="bulb" cx="475" cy="25" rx="5" ry="8" fill="#ffd24a" style="filter:drop-shadow(0 0 5px #ffd24a)"/><ellipse class="bulb" cx="525" cy="25" rx="5" ry="8" fill="#3fd17a" style="filter:drop-shadow(0 0 5px #3fd17a)"/><ellipse class="bulb" cx="575" cy="19" rx="5" ry="8" fill="#5fb4ff" style="filter:drop-shadow(0 0 5px #5fb4ff)"/><ellipse class="bulb" cx="625" cy="19" rx="5" ry="8" fill="#ff3b3b" style="filter:drop-shadow(0 0 5px #ff3b3b)"/><ellipse class="bulb" cx="675" cy="25" rx="5" ry="8" fill="#ffd24a" style="filter:drop-shadow(0 0 5px #ffd24a)"/><ellipse class="bulb" cx="725" cy="25" rx="5" ry="8" fill="#3fd17a" style="filter:drop-shadow(0 0 5px #3fd17a)"/><ellipse class="bulb" cx="775" cy="19" rx="5" ry="8" fill="#5fb4ff" style="filter:drop-shadow(0 0 5px #5fb4ff)"/><ellipse class="bulb" cx="825" cy="19" rx="5" ry="8" fill="#ff3b3b" style="filter:drop-shadow(0 0 5px #ff3b3b)"/><ellipse class="bulb" cx="875" cy="25" rx="5" ry="8" fill="#ffd24a" style="filter:drop-shadow(0 0 5px #ffd24a)"/><ellipse class="bulb" cx="925" cy="25" rx="5" ry="8" fill="#3fd17a" style="filter:drop-shadow(0 0 5px #3fd17a)"/><ellipse class="bulb" cx="975" cy="19" rx="5" ry="8" fill="#5fb4ff" style="filter:drop-shadow(0 0 5px #5fb4ff)"/><ellipse class="bulb" cx="1025" cy="19" rx="5" ry="8" fill="#ff3b3b" style="filter:drop-shadow(0 0 5px #ff3b3b)"/><ellipse class="bulb" cx="1075" cy="25" rx="5" ry="8" fill="#ffd24a" style="filter:drop-shadow(0 0 5px #ffd24a)"/><ellipse class="bulb" cx="1125" cy="25" rx="5" ry="8" fill="#3fd17a" style="filter:drop-shadow(0 0 5px #3fd17a)"/><ellipse class="bulb" cx="1175" cy="19" rx="5" ry="8" fill="#5fb4ff" style="filter:drop-shadow(0 0 5px #5fb4ff)"/></g></svg>
-  <div class="snowbank"></div>
-</div>
-<div class="sleighlayer" aria-hidden="true"><div id="sleigh"></div></div>
+<header class="topbar"><img src="logo.png" alt="GoPyesta"><div><h1>Kalesa Race</h1><p>Link maker para sa agents</p></div><a class="btn small ghost open" href="/" target="_blank" rel="noopener">Buksan ang laro</a></header>
 <div class="wrap">
   <section class="panel" id="admin" hidden>
-    <h2>Link maker · Kalesa Race</h2>
+    <h2>Gumawa ng player link</h2>
     <p class="hintp" id="adminGate">Sinusuri ang access…</p>
-    <div id="adminBody" hidden style="display:grid;gap:14px">
-      <p class="hintp">I-type ang <b>username, user ID, o in-game ID</b> ng player (hal. GPEjnwNa). Kukunin ng system mula sa database ang Success deposits (<span class="dhrs">12:00 PM&ndash;11:59 PM</span>) at turnover niya ngayong araw. Ang link ay pwedeng gamitin hanggang <span class="phrs">11:59 PM</span> ngayong araw lang — expired na bukas. <b>Deposit na ₱200 pataas + turnover na 1&times; ng deposit = iikot ang gulong</b>, server ang nagde-decide ng premyo (₱17/₱27/₱37, bihirang-bihira ₱177) at naitatala agad sa wins ledger. May 1&times; turnover pa ang bonus bago ma-clear.</p>
+    <div id="adminBody" class="stack-md" hidden>
+      <p class="hintp">I-type ang <b>username, user ID, o in-game ID</b> ng player (hal. GPEjnwNa). Kukunin ng system mula sa database ang Success deposits (<span class="dhrs">12:00 PM to 11:59 PM</span>) at turnover niya ngayong araw. Ang link ay pwedeng gamitin hanggang <span class="phrs">11:59 PM</span> ngayong araw lang. Expired na bukas. <b>Deposit na ₱200 pataas + turnover na 1&times; ng deposit = makakapag-race ang player</b>. Server ang nagde-decide ng premyo (₱7.77 o ₱17.77, ayon sa finishing place) at naitatala agad sa wins ledger. May 1&times; turnover pa ang bonus bago ma-clear.</p>
       <label class="field"><span>Player username, user ID, o in-game ID</span><div class="btnrow"><input class="inp" id="acct" type="text" autocomplete="off" spellcheck="false" placeholder="hal. juan123, 482910, o GPEjnwNa" style="flex:1;min-width:0"><button class="btn small" id="lookupBtn" type="button">Check</button></div></label>
       <div class="tierbox" id="aTier"></div>
       <div class="offerbox" id="offerBox" hidden></div>
@@ -221,18 +98,17 @@ h2{font:800 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;col
       </div>
       <p class="hintp" id="aMsg"></p>
       <div class="offerbox" id="capBox"><strong>Daily budget</strong><p id="capText">…</p><div class="btnrow"><div class="money" style="flex:1;min-width:0"><span>₱</span><input class="inp" id="capInput" type="number" min="0" step="100" inputmode="numeric" placeholder="bagong budget ngayong araw"></div><button class="btn small ghost" id="capBtn" type="button">Dagdag budget</button></div><p class="hintp" id="capMsg"></p></div>
-      <div class="offerbox" id="stopBox" style="border-color:var(--bad)"><strong>Emergency stop</strong><p id="stopText">…</p><div class="btnrow"><button class="btn small" id="stopBtn" type="button" style="background:var(--bad)">STOP ALL</button></div><p class="hintp" id="stopMsg">Haharangin agad ang lahat ng bagong link, pick, at spin — lahat ng player, hanggang i-resume.</p></div>
+      <div class="offerbox" id="stopBox" style="border-color:var(--bad)"><strong>Emergency stop</strong><p id="stopText">…</p><div class="btnrow"><button class="btn small danger" id="stopBtn" type="button">STOP ALL</button></div><p class="hintp" id="stopMsg">Haharangin agad ang lahat ng bagong link, pick, at race, lahat ng player, hanggang i-resume.</p></div>
       <div class="offerbox" id="linksTodayBox"><div class="btnrow" style="justify-content:space-between"><strong>Mga link ngayong araw</strong><button class="btn small ghost" id="linksRefreshBtn" type="button">I-refresh</button></div><div id="linksTodayList"><p class="hintp">Naglo-load…</p></div></div>
     </div>
   </section>
-  <p class="preview-label" id="previewLabel" hidden>Preview ng player view</p>
-
+  
   <div id="oldWheel" hidden aria-hidden="true">
   <header>
     <div><img class="logo" src="logo.png" alt="GoPyesta"><div class="brand" style="font-size:22px;margin-top:4px">Lucky Ferris Wheel</div></div>
     <div class="who" id="who"></div>
   </header>
-  <p class="demo" id="demoTag" hidden>DEMO · pumili ng cabin at pindutin ang SPIN para subukan · kailangan ng link mula sa agent mo para sa totoong premyo</p>
+  <p class="demo" id="demoTag" hidden>Demo</p>
 
   <div class="grid">
     <section class="stage" id="stage">
@@ -249,61 +125,30 @@ h2{font:800 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;col
       <div class="hint" id="hint"></div>
       <div class="hint" id="histBox" hidden style="margin-top:8px"></div>
     </section>
-    <aside class="stack">
-      <div class="panel">
-        <h2>🎡 Community Game — Lucky Ferris Wheel</h2>
-        <p style="margin:0;color:var(--mute);font-size:13px">🕛 Deposit Hours: <b style="color:var(--ink)" class="dhrs">12:00 PM–11:59 PM</b> · Play until <b style="color:var(--ink)" class="phrs">11:59 PM</b></p>
-        <div>
-          <p style="margin:0 0 6px;font-weight:800;color:var(--bulb);font-size:13px;letter-spacing:.04em;text-transform:uppercase">How to join</p>
-          <ul class="rules">
-            <li>Every ₱200 deposit = 1 FREE SPIN</li>
-            <li>Maximum of 5 FREE SPINS per player.</li>
-            <li>Slot and casino games qualify for this promotion.</li>
-            <li>FREE SPIN will unlock once you complete the 1× turnover requirement.</li>
-            <li>Deposits count only between <span class="dhrs">12:00 PM–11:59 PM</span>. Ask your agent for your link and use your spins until <span class="phrs">11:59 PM</span> the same day.</li>
-          </ul>
-        </div>
-        <div>
-          <p style="margin:0 0 4px;font-weight:800;color:var(--bulb);font-size:13px;letter-spacing:.04em;text-transform:uppercase">🎁 Bonus distribution</p>
-          <p style="margin:0;font-size:13.5px;color:var(--ink)">Bonus rewards will be distributed the following day at 1:00 PM.</p>
-        </div>
-        <div>
-          <p style="margin:0 0 4px;font-weight:800;color:var(--bulb);font-size:13px;letter-spacing:.04em;text-transform:uppercase">📌 Terms &amp; conditions</p>
-          <p style="margin:0;font-size:12.5px;color:var(--mute)">Deposits made between <span class="dhrs">12:00 PM–11:59 PM</span> count toward this promo. Spins can be used until <span class="phrs">11:59 PM</span> on the same day. Your link and any unused spins expire at midnight and cannot be used the next day.</p>
-        </div>
-      </div>
-    </aside>
+    
   </div>
   </div>
   <div class="grid" id="kalesaPreview">
-    <section class="panel" style="padding:10px;display:grid;justify-items:center;gap:8px">
-      <iframe src="/" title="Kalesa Race player view (demo)" style="display:block;width:100%;max-width:430px;height:1480px;border:0;border-radius:14px;background:#3a0d14"></iframe>
-      <a class="btn small ghost" href="/" target="_blank" rel="noopener" style="text-decoration:none">Buksan ang demo sa bagong tab</a>
+    <section class="panel preview">
+      <h2 class="preview-label" id="previewLabel" hidden>Ganito ang makikita ng player</h2>
+      <iframe src="/" title="Kalesa Race player view (demo, look only; use Buksan ang laro to play it)" tabindex="-1"></iframe>
     </section>
-    <aside class="stack">
-      <div class="panel">
-        <h2>🐴 Community Game — Kalesa Race</h2>
-        <p style="margin:0;color:var(--mute);font-size:13px">🕛 Deposit Hours: <b style="color:var(--ink)" class="dhrs">12:00 PM–11:59 PM</b> · Play until <b style="color:var(--ink)" class="phrs">11:59 PM</b></p>
-        <div>
-          <p style="margin:0 0 6px;font-weight:800;color:var(--bulb);font-size:13px;letter-spacing:.04em;text-transform:uppercase">How to join</p>
-          <ul class="rules">
-            <li>Every ₱200 deposit = 1 FREE RACE</li>
-            <li>Maximum of 5 FREE RACES per player.</li>
-            <li>Slot and casino games qualify for this promotion.</li>
-            <li>FREE RACE will unlock once you complete the 1× turnover requirement.</li>
-            <li>Pick a kalesa — the finishing place is the prize. 1st to 4th place prizes are display only.</li>
-            <li>Deposits count only between <span class="dhrs">12:00 PM–11:59 PM</span>. Ask your agent for your link and use your races until <span class="phrs">11:59 PM</span> the same day.</li>
-          </ul>
-        </div>
-        <div>
-          <p style="margin:0 0 4px;font-weight:800;color:var(--bulb);font-size:13px;letter-spacing:.04em;text-transform:uppercase">🎁 Bonus distribution</p>
-          <p style="margin:0;font-size:13.5px;color:var(--ink)">Bonus rewards will be distributed the following day at 1:00 PM.</p>
-        </div>
-        <div>
-          <p style="margin:0 0 4px;font-weight:800;color:var(--bulb);font-size:13px;letter-spacing:.04em;text-transform:uppercase">📌 Terms &amp; conditions</p>
-          <p style="margin:0;font-size:12.5px;color:var(--mute)">Deposits made between <span class="dhrs">12:00 PM–11:59 PM</span> count toward this promo. Races can be used until <span class="phrs">11:59 PM</span> on the same day. Your link and any unused races expire at midnight and cannot be used the next day.</p>
-        </div>
-      </div>
+    <aside class="panel rules-card">
+      <h2>Community game: Kalesa Race</h2>
+      <p class="meta">Deposit hours <b class="dhrs">12:00 PM to 11:59 PM</b>, play until <b class="phrs">11:59 PM</b></p>
+      <h3>How to join</h3>
+      <ul>
+        <li>Every ₱200 deposit = 1 FREE RACE</li>
+        <li>Maximum of 5 FREE RACES per player.</li>
+        <li>Slot and casino games qualify for this promotion.</li>
+        <li>FREE RACE opens once you complete the 1× turnover requirement.</li>
+        <li>Pick a kalesa. The finishing place is the prize; 1st to 4th place prizes are display only.</li>
+        <li>Deposits count only from <span class="dhrs">12:00 PM to 11:59 PM</span>. Ask your agent for your link and use your races until <span class="phrs">11:59 PM</span> the same day.</li>
+      </ul>
+      <h3>Bonus distribution</h3>
+      <p class="fine">Bonus rewards will be distributed the following day at 1:00 PM.</p>
+      <h3>Terms and conditions</h3>
+      <p class="fine">Deposits made from <span class="dhrs">12:00 PM to 11:59 PM</span> count toward this promo. Races can be used until <span class="phrs">11:59 PM</span> on the same day. Your link and any unused races expire at midnight and cannot be used the next day.</p>
     </aside>
   </div>
 </div>
@@ -311,7 +156,7 @@ h2{font:800 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;col
 <div class="jp" id="jp" role="dialog" aria-modal="true" aria-labelledby="jpTitle" hidden>
   <canvas id="confetti"></canvas>
   <div class="jp-card">
-    <p class="jp-title" id="jpTitle">YOU WON!</p>
+    <p class="jp-title" id="jpTitle">You won</p>
     <p class="jp-sub" id="jpSub"></p>
     <p class="jp-amt" id="jpAmt"></p>
     <p class="jp-note">Naitala na ang panalo mo. Ipapadala ng agent mo ang reward sa GCash pagkatapos ma-verify.</p>
@@ -331,7 +176,7 @@ let CONF={cabins:8,prizes:[{amt:17,p:95},{amt:27,p:5},{amt:37,p:0},{amt:77,p:0},
 // text drifted out of sync with the real gate. hours() = the DEPOSIT window; playEnd() = how long the
 // spins stay usable. Never use hours() to say when a player may spin.
 function hm12(s){const [h,m]=String(s||"00:00").split(":").map(Number);const ap=h>=12?"PM":"AM",hh=((h+11)%12)+1;return hh+":"+String(m||0).padStart(2,"0")+" "+ap}
-function hours(){return hm12(CONF.depFrom)+"–"+hm12(CONF.depTo)}
+function hours(){return hm12(CONF.depFrom)+" to "+hm12(CONF.depTo)}
 function playEnd(){return hm12(CONF.playUntil)}
 // rewrites every window span on the page from the live config (called on boot, after /api/config)
 function renderHours(){document.querySelectorAll(".dhrs").forEach(e=>e.textContent=hours());document.querySelectorAll(".phrs").forEach(e=>e.textContent=playEnd())}
@@ -344,14 +189,14 @@ HOW TO JOIN
 • Every ₱200 deposit = 1 FREE RACE
 • Maximum of 5 FREE RACES per player.
 • Slot and casino games qualify for this promotion.
-• FREE RACE will unlock once you complete the 1× turnover requirement.
-• Deposits count only between ${hours()}. Ask your agent for your Kalesa Race link and use your races until ${playEnd()} the same day.
+• FREE RACE opens once you complete the 1× turnover requirement.
+• Deposits count only from ${hours()}. Ask your agent for your Kalesa Race link and use your races until ${playEnd()} the same day.
 
 🎁 BONUS DISTRIBUTION
 Bonus rewards will be distributed the following day at 1:00 PM.
 
 📌 TERMS & CONDITIONS
-Deposits made between ${hours()} count toward this promo. Races can be used until ${playEnd()} on the same day. Your link and any unused races expire at midnight and cannot be used the next day.`};
+Deposits made from ${hours()} count toward this promo. Races can be used until ${playEnd()} on the same day. Your link and any unused races expire at midnight and cannot be used the next day.`};
 
 // ---------- player links ----------
 // #admin = link maker; #<account>-<hex> = a server-side session for one account/day; anything else = demo
@@ -611,7 +456,7 @@ async function api(path,opts){
 }
 function renderCap(){
   const c=capState;if(!c)return;
-  $("capText").innerHTML="Ngayong araw: <b>"+peso(c.capUsed)+"</b> nagamit · <b>"+peso(c.capLeft)+"</b> natitira sa <b>"+peso(c.dailyCap)+"</b>"+(c.dailyCap!==c.defaultCap?" <small>(default "+peso(c.defaultCap)+")</small>":"")+(c.capped?" — <span style='color:var(--bad)'>NAABOT NA ang budget: walang bagong link o ikot</span>":"");
+  $("capText").innerHTML="Ngayong araw: <b>"+peso(c.capUsed)+"</b> nagamit · <b>"+peso(c.capLeft)+"</b> natitira sa <b>"+peso(c.dailyCap)+"</b>"+(c.dailyCap!==c.defaultCap?" <small>(default "+peso(c.defaultCap)+")</small>":"")+(c.capped?" — <span style='color:var(--bad)'>NAABOT NA ang budget: walang bagong link o race</span>":"");
   $("capInput").placeholder="hal. "+(c.dailyCap+5000);
   renderStop();
 }
@@ -619,16 +464,16 @@ function renderStop(){
   const c=capState;if(!c)return;
   const btn=$("stopBtn");
   if(c.stopped){
-    $("stopText").innerHTML="<span style='color:var(--bad)'><b>HINARANG NGAYON</b></span>"+(c.stopNote?" — "+esc(c.stopNote):"")+". Walang makakagawa ng link, pick, o spin.";
-    btn.textContent="RESUME";btn.style.background="var(--ok)";
+    $("stopText").innerHTML="<span style='color:var(--bad)'><b>HINARANG NGAYON</b></span>"+(c.stopNote?" — "+esc(c.stopNote):"")+". Walang makakagawa ng link, pick, o race.";
+    btn.textContent="RESUME";btn.style.background="";btn.classList.remove("danger");btn.classList.add("resume");
   }else{
-    $("stopText").innerHTML="Live ang wheel ngayon.";
-    btn.textContent="STOP ALL";btn.style.background="var(--bad)";
+    $("stopText").innerHTML="Live ang race ngayon.";
+    btn.textContent="STOP ALL";btn.style.background="";btn.classList.remove("resume");btn.classList.add("danger");
   }
 }
 async function toggleStop(){
   const c=capState;const goingStop=!(c&&c.stopped);
-  const msg=goingStop?"Harangin AGAD ang lahat ng link/pick/spin para sa LAHAT ng player?":"I-resume ang wheel para sa lahat ng player?";
+  const msg=goingStop?"Harangin AGAD ang lahat ng link/pick/race para sa LAHAT ng player?":"I-resume ang wheel para sa lahat ng player?";
   if(!confirm(msg))return;
   let note="";
   if(goingStop){note=prompt("Dahilan (opsyonal, makikita sa ibang admin):","")||""}
@@ -642,7 +487,7 @@ async function loadLinksToday(){
   if(!r.ok){el.innerHTML="<p class=\"hintp\">Error: "+esc(r.j.msg||r.j.error||"")+"</p>";return}
   const players=r.j.players||[];
   if(!players.length){el.innerHTML="<p class=\"hintp\">Walang link na ginawa ngayong araw.</p>";return}
-  el.innerHTML="<table style=\"width:100%;border-collapse:collapse;font-size:13px\"><tr style=\"text-align:left;color:var(--mute)\"><th style=\"padding:4px 6px\">Player</th><th style=\"padding:4px 6px\">Links</th><th style=\"padding:4px 6px\">Ikot</th><th style=\"padding:4px 6px\">Nanalo</th><th style=\"padding:4px 6px\">Huling link</th></tr>"
+  el.innerHTML="<table style=\"width:100%;border-collapse:collapse;font-size:13px\"><tr style=\"text-align:left;color:var(--mute)\"><th style=\"padding:4px 6px\">Player</th><th style=\"padding:4px 6px\">Links</th><th style=\"padding:4px 6px\">Races</th><th style=\"padding:4px 6px\">Nanalo</th><th style=\"padding:4px 6px\">Huling link</th></tr>"
     +players.map(p=>"<tr style=\"border-top:1px solid var(--line)\"><td style=\"padding:4px 6px\"><button type=\"button\" class=\"linkbtn\" data-acct=\""+esc(p.account)+"\" onclick=\"$('acct').value=this.dataset.acct;doLookup();window.scrollTo(0,0)\">"+esc(p.account)+"</button>"+(p.name&&p.name!==p.account?" <small>("+esc(p.name)+")</small>":"")+"</td><td style=\"padding:4px 6px\">"+p.links+"</td><td style=\"padding:4px 6px\">"+p.rounds+"</td><td style=\"padding:4px 6px\">"+peso(p.won)+"</td><td style=\"padding:4px 6px\">"+esc(new Date(Number(p.last_link_at)).toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}))+"</td></tr>").join("")
     +"</table>";
 }
@@ -652,12 +497,12 @@ function renderLookup(){
   if(!l){tb.className="tierbox";tb.innerHTML="I-type ang username at pindutin ang Check.";return}
   if(!l.found){tb.className="tierbox bad";tb.innerHTML="<b>Hindi nakita</b> ang account <code>"+esc(l.account)+"</code>. I-check ang spelling — username ito, hindi real name.";return}
   const c=l.cur;
-  const st=c?(c.status==="paid"?"<b>UMIKOT NA</b> — Cabin "+c.cabin+" · bonus <b>"+peso(c.amount)+"</b> ("+esc(c.spun_at||"")+")":(l.ready?"<b>ABOT NA ANG GOAL</b> — Cabin "+c.cabin+", iikot pag binuksan ng player ang link":"<b>Goal in progress</b> — Cabin "+c.cabin+" (turnover target "+peso(c.need)+")")):"<b>Wala pang napiling cabin</b>";
+  const st=c?(c.status==="paid"?"<b>NAKA-RACE NA</b>: Kalesa "+c.cabin+" · bonus <b>"+peso(c.amount)+"</b> ("+esc(c.spun_at||"")+")":(l.ready?"<b>ABOT NA ANG GOAL</b>: Kalesa "+c.cabin+", puwede nang mag-race pag binuksan ng player ang link":"<b>Goal in progress</b>: Kalesa "+c.cabin+" (turnover target "+peso(c.need)+")")):"<b>Wala pang napiling kalesa</b>";
   tb.className="tierbox"+(c||l.depOk?"":" bad");
-  tb.innerHTML=st+"<br>"+esc(l.account)+(l.name&&l.name!==l.account?" ("+esc(l.name)+")":"")+"<br>Deposit ngayon ("+hours()+"): <b>"+peso(l.dep)+"</b>"+(l.depOk?" ✓":" (kulang sa "+peso(CONF.minDeposit)+")")+" · Turnover ngayong araw: <b>"+peso(l.slotToday)+"</b> (parehong makikita sa backoffice) · para sa susunod na goal: <b>"+peso(l.slot)+"</b>"+(c&&c.status==="open"?(l.betOk?" ✓":" / "+peso(l.needAmt||c.need)):"")+" · ibang laro "+peso(l.other)+(l.syncedAt?" <small>(bets sync "+esc(String(l.syncedAt).slice(11,16))+")</small>":"")+"<br><small>Mga link na ginawa ngayong araw: <b>"+(l.linksIssued||0)+"</b> · ikot: <b>"+(l.roundsUsed||0)+"</b></small>";
+  tb.innerHTML=st+"<br>"+esc(l.account)+(l.name&&l.name!==l.account?" ("+esc(l.name)+")":"")+"<br>Deposit ngayon ("+hours()+"): <b>"+peso(l.dep)+"</b>"+(l.depOk?" ✓":" (kulang sa "+peso(CONF.minDeposit)+")")+" · Turnover ngayong araw: <b>"+peso(l.slotToday)+"</b> (parehong makikita sa backoffice) · para sa susunod na goal: <b>"+peso(l.slot)+"</b>"+(c&&c.status==="open"?(l.betOk?" ✓":" / "+peso(l.needAmt||c.need)):"")+" · ibang laro "+peso(l.other)+(l.syncedAt?" <small>(bets sync "+esc(String(l.syncedAt).slice(11,16))+")</small>":"")+"<br><small>Mga link na ginawa ngayong araw: <b>"+(l.linksIssued||0)+"</b> · races: <b>"+(l.roundsUsed||0)+"</b></small>";
   const w=l.wager||{};
   const odds=CONF.prizes.map(p=>peso(p.amt)+" ("+p.p+"%)").join(" · ");
-  ob.innerHTML="<strong>Detalye</strong>"+(l.missing&&l.missing.length?"<p>Kulang pa: "+l.missing.map(esc).join(" at ")+"</p>":"")+"<p>Turnover: "+(w.bonus?"bonus <b>"+peso(w.bonus)+"</b> · "+peso(w.done)+" / "+peso(w.need)+" pa":"wala")+" · cleared "+peso(w.cleared||0)+"</p><p>Mga bonus: "+(l.hist&&l.hist.length?l.hist.slice(0,5).map(h=>esc(h.day)+" "+peso(h.amount)+(h.cleared?" ✓":"")).join(", "):"wala pa")+"</p>"+(c&&c.status==="open"?(l.betOverride?"<p style=\"color:#2e7d32\"><b>✓ Spin enabled ng admin</b> (bet check skipped para sa round na ito)"+(l.betOverrideNote?" — "+esc(l.betOverrideNote):"")+" <button type=\"button\" class=\"linkbtn\" onclick=\"enableSpin(false)\">Undo</button></p>":(!l.betOk?"<p><button type=\"button\" id=\"enableSpinBtn\" onclick=\"enableSpin(true)\">Enable spin (skip bet check)</button><br><small>Gamitin lang kung na-verify sa backoffice na abot na ang turnover pero hindi pa nagsi-sync. Isang round lang; deposit, oras at budget ay chine-check pa rin.</small></p>":"")):"")+"<p class='small'>Server time "+esc(l.serverTime)+" · premyo (cosmetic ang cabin): "+odds+"</p>";
+  ob.innerHTML="<strong>Detalye</strong>"+(l.missing&&l.missing.length?"<p>Kulang pa: "+l.missing.map(esc).join(" at ")+"</p>":"")+"<p>Turnover: "+(w.bonus?"bonus <b>"+peso(w.bonus)+"</b> · "+peso(w.done)+" / "+peso(w.need)+" pa":"wala")+" · cleared "+peso(w.cleared||0)+"</p><p>Mga bonus: "+(l.hist&&l.hist.length?l.hist.slice(0,5).map(h=>esc(h.day)+" "+peso(h.amount)+(h.cleared?" ✓":"")).join(", "):"wala pa")+"</p>"+(c&&c.status==="open"?(l.betOverride?"<p style=\"color:var(--teal)\"><b>✓ Race enabled ng admin</b> (bet check skipped para sa round na ito)"+(l.betOverrideNote?" — "+esc(l.betOverrideNote):"")+" <button type=\"button\" class=\"linkbtn\" onclick=\"enableSpin(false)\">Undo</button></p>":(!l.betOk?"<p><button type=\"button\" id=\"enableSpinBtn\" onclick=\"enableSpin(true)\">Enable race (skip bet check)</button><br><small>Gamitin lang kung na-verify sa backoffice na abot na ang turnover pero hindi pa nagsi-sync. Isang round lang; deposit, oras at budget ay chine-check pa rin.</small></p>":"")):"")+"<p class='small'>Server time "+esc(l.serverTime)+" · premyo (cosmetic ang kalesa): "+odds+"</p>";
   $("makeLink").disabled=!!l.capped;
   $("plink").textContent=playerLink();
 }
@@ -669,13 +514,13 @@ if(mode==="admin"){
   async function doLookup(){const a=$("acct").value.trim();if(!a)return;$("aMsg").textContent="Hinahanap…";const r=await api("/api/lookup?account="+encodeURIComponent(a));$("aMsg").textContent=r.ok?"":(r.j.error||"Error");look=r.ok?r.j:null;renderLookup();loadCap()}
   async function makeLink(fresh){if(!look||!look.found)return;$("aMsg").textContent="Gumagawa ng link…";const r=await api("/api/link",{method:"POST",body:JSON.stringify({account:look.account,fresh:!!fresh})});if(!r.ok){$("aMsg").textContent=r.j.msg||r.j.error||"Error";loadCap();return}look=Object.assign({found:true},r.j);renderLookup();loadLinksToday();$("aMsg").textContent=fresh?"Bagong link. Pareho pa rin ang goal — nakatali ito sa account, hindi sa link.":"Handa na ang link."}
   window.enableSpin=async function(on){if(!look||!look.found)return;let note="";
-    if(on){if(!confirm("I-enable ang spin ni "+look.account+" kahit kulang ang synced turnover? (para sa round na ito lang)"))return;
+    if(on){if(!confirm("I-enable ang race ni "+look.account+" kahit kulang ang synced turnover? (para sa round na ito lang)"))return;
       note=prompt("Dahilan / na-check sa backoffice (hal. 'BO turnover 1,992'):","");if(note===null)return}
-    else if(!confirm("Alisin ang spin override ni "+look.account+"?"))return;
+    else if(!confirm("Alisin ang race override ni "+look.account+"?"))return;
     $("aMsg").textContent="Sine-save…";
     const r=await api("/api/enable-spin",{method:"POST",body:JSON.stringify({account:look.account,enable:!!on,note})});
     if(!r.ok){$("aMsg").textContent=r.j.msg||r.j.error||"Error";return}
-    look=Object.assign({found:true},r.j);renderLookup();$("aMsg").textContent=on?"Naka-enable na ang spin — puwede nang paikutin ng player.":"Inalis ang override."};
+    look=Object.assign({found:true},r.j);renderLookup();$("aMsg").textContent=on?"Naka-enable na ang race. Puwede nang mag-race ang player.":"Inalis ang override."};
   async function setCap(){const v=parseInt($("capInput").value,10);if(!(v>=0)){$("capMsg").textContent="Ilagay ang bagong budget (whole number).";return}if(!confirm("Gawing "+peso(v)+" ang daily budget ngayong araw?"))return;const r=await api("/api/cap",{method:"POST",body:JSON.stringify({dailyCap:v})});$("capMsg").textContent=r.ok?"Na-update ang budget ngayong araw.":(r.j.msg||r.j.error||"Error");if(r.ok){capState=r.j;renderCap();$("capInput").value="";if(look&&look.found)doLookup()}}
   function unlockAdmin(){
     $("adminGate").hidden=true;$("adminBody").hidden=false;
@@ -712,31 +557,6 @@ if(mode==="admin"){
   refresh();
 })();
 
-/* ---------- Christmas: falling snow + twinkling gold stars (decor only) ---------- */
-(function(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const STAR='<svg viewBox="0 0 40 40"><path d="M20 1l4.9 12.6L38 14.3l-10.2 8.4L31.2 36 20 28.6 8.8 36l3.4-13.3L2 14.3l13.1-.7z" fill="#ffd24a"/></svg>';
-  const snow=document.getElementById("snow"),stars=document.getElementById("stars"),r=(a,b)=>a+Math.random()*(b-a);
-  for(let i=0;i<34;i++){const f=document.createElement("div");f.className="flake";f.textContent=Math.random()<.6?"\u2744":"\u2022";
-    f.style.cssText=`left:${r(0,100).toFixed(1)}%;--s:${r(10,24).toFixed(0)}px;--o:${r(.45,.95).toFixed(2)};--dur:${r(9,20).toFixed(1)}s;--dl:${(-r(0,20)).toFixed(1)}s;--dx:${r(-40,40).toFixed(0)}px`;
-    snow.appendChild(f)}
-  function spawn(){if(document.hidden||stars.childElementCount>4)return;const s=document.createElement("div");s.className="twinkle";s.innerHTML=STAR;
-    const dur=r(3,6);s.style.cssText=`left:${r(2,94).toFixed(1)}%;top:${r(6,55).toFixed(1)}%;--w:${r(14,30).toFixed(0)}px;--dur:${dur.toFixed(1)}s`;
-    stars.appendChild(s);setTimeout(()=>s.remove(),dur*1000+200)}
-  spawn();setTimeout(spawn,900);setInterval(spawn,1800);})();
-
-/* Santa's sleigh: crosses the sky now and then */
-(function(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const box=document.getElementById("sleigh"),r=(a,b)=>a+Math.random()*(b-a);
-  const DEER=x=>`<g transform="translate(${x} 0)" fill="#3b2414"><ellipse cx="22" cy="40" rx="17" ry="7"/><path d="M8 44l-5 14M14 45l-2 14M30 45l3 14M35 43l6 13" stroke="#3b2414" stroke-width="2.6" stroke-linecap="round"/><path d="M36 37l8-12 7 2-6 13z"/><circle cx="50" cy="27" r="5"/><path d="M47 23l-4-11M44 15l-5-3M48 22l2-12M50 14l5-4" stroke="#5a3a1c" stroke-width="2" fill="none" stroke-linecap="round"/></g>`;
-  const SVG=`<svg viewBox="0 0 300 80"><path d="M70 28h190" stroke="#c9a24a" stroke-width="1.4" fill="none"/>${DEER(150)}${DEER(212)}<circle cx="262" cy="27" r="3.4" fill="#ff3b3b" style="filter:drop-shadow(0 0 5px #ff3b3b)"/>
-    <path d="M8 34h72c8 0 12 6 12 14v4c0 6-5 10-11 10H24C14 62 8 54 8 44z" fill="#c4161c"/><path d="M8 34h72" stroke="#ffd24a" stroke-width="3"/>
-    <path d="M4 70h86c6 0 9-4 9-8" stroke="#ffd24a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 62v8M74 62v8" stroke="#ffd24a" stroke-width="2.4"/>
-    <rect x="58" y="20" width="16" height="15" rx="2" fill="#1f9a55"/><path d="M66 20v15" stroke="#ffd24a" stroke-width="2"/>
-    <circle cx="38" cy="22" r="11" fill="#c4161c"/><circle cx="38" cy="14" r="6" fill="#f3d2b4"/><path d="M32 13c0-8 12-10 14-2l3 4" fill="#c4161c"/><circle cx="50" cy="16" r="2.4" fill="#fff"/><path d="M32 17c2 6 10 6 12 0" fill="#fff"/></svg>`;
-  function show(){if(document.hidden||box.childElementCount)return;const d=document.createElement("div");d.className="sleigh";d.innerHTML=SVG;
-    const dur=r(11,16);d.style.cssText=`top:${r(6,22).toFixed(1)}%;--dur:${dur.toFixed(1)}s`;
-    box.appendChild(d);setTimeout(()=>d.remove(),dur*1000+300)}
-  setTimeout(show,r(2500,5000));setInterval(()=>{if(Math.random()<.6)show()},15000);})();
 </script>
 </body>
 </html>
