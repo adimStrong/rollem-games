@@ -744,6 +744,7 @@ if(ok3d)racers3d();
 renderPrizes();renderRules();ui();
 (async()=>{try{const r=await fetch("/api/config");if(r.ok){CONF=await r.json();PRIZE=ladder();renderPrizes();renderRules()}}catch(e){}
   if(MODE==="player")await refresh();else ui()})();
+window.addEventListener("hashchange",()=>location.reload());   /* #admin or another player link typed into an open tab */
 if(MODE==="player"){setInterval(()=>{if(document.visibilityState==="visible")refresh()},8000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh()})}
 }
 </script>
