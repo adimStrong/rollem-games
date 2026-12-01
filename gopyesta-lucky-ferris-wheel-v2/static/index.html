@@ -108,6 +108,7 @@ h2{font:400 22px/1.1 "Lilita One",sans-serif;margin:20px 0 10px;color:var(--ink)
 @media (max-width:520px){.prizes{grid-template-columns:repeat(3,minmax(0,1fr))}.picker{gap:8px}.pk b{font-size:17px;padding:7px 8px 0}.pk small{font-size:12px;padding:2px 8px 0}.pk .no{width:24px;height:24px;font-size:15px}.pk .rib{font-size:9px;padding:3px 5px;top:6px}.pk .art{aspect-ratio:4/3}.prizes b{font-size:20px}}
 @media (prefers-reduced-motion:reduce){.run .lf,.run .lb,.run .wh{animation-duration:1.2s}}
 .idchip b{color:var(--ink)}
+#who{display:inline-block;border-radius:14px;line-height:1.4;max-width:100%;overflow-wrap:anywhere}   /* long names wrap as text instead of one word per line */
 .demo{display:inline-block;margin-top:8px;font:900 12px/1 Nunito,sans-serif;letter-spacing:.06em;background:var(--gold);color:#3a0d14;border-radius:99px;padding:5px 10px}
 .stat{margin-top:12px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid var(--line);padding:12px 14px}
 .stat .kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut)}
@@ -118,6 +119,16 @@ h2{font:400 22px/1.1 "Lilita One",sans-serif;margin:20px 0 10px;color:var(--ink)
 .stat .plays{font-weight:900;color:var(--gold2);font-size:15px}
 .stat .hist{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
 .stat .hist b{color:var(--gold2)}
+/* reward card on phones: the popup scrolls if it must, and on a phone held sideways it splits in two columns so OK is always on screen */
+.modal{display:flex;overflow-y:auto;overscroll-behavior:contain}
+.modal .card{margin:auto}
+@media (max-height:520px) and (min-width:560px){
+  .modal{padding:12px}
+  .modal .card{width:min(680px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-areas:"won ticket" "place ticket" "amt note" "amt ok";column-gap:20px;align-items:center;padding:14px 18px}
+  .card .won{grid-area:won;font-size:28px}.card .place{grid-area:place}.card .amt{grid-area:amt;font-size:52px;margin:0;align-self:start}
+  .card .ticket{grid-area:ticket;margin:0}.card p{grid-area:note;margin:8px 0}.card #okBtn{grid-area:ok}
+}
+@media (max-height:520px) and (max-width:559px){.card .won{font-size:26px}.card .amt{font-size:44px;margin:2px 0 6px}.modal .card{padding:12px 14px}}
 </style>
 </head>
 <body>
