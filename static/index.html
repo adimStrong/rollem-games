@@ -498,7 +498,7 @@ h1.game{font-family:var(--display);font-weight:400;font-size:clamp(26px,7.5vw,38
 const BRAND={"key": "t2b", "name": "Time2Bet", "labels": ["6th place", "5th place", "4th place", "3rd place", "2nd place", "1st place"], "offers": {"Reactivation": {"name": "Time-In Bonus", "target": "No deposit in the last 30+ days", "trig": "First verified deposit after the Tele call (Voiso call + SMS)", "valid": "3 days from the call", "script": "Hi! It's time-in again at Time2Bet! Your deposit is verified, so you get a Time 2 Race. Pick your horse, and the place it finishes in sets your reward!"}, "VIP": {"name": "Prime Time VIP", "target": "Top depositors / VIP-tagged players", "trig": "Reached the monthly deposit target", "valid": "Monthly, credited on the 1st", "script": "You're now part of Prime Time VIP. You hit your monthly target, so you get a Time 2 Race for your rebate this month. I'm your VIP host."}, "Community": {"name": "Happy Hour Drop", "target": "Active members of the Time2Bet TG group", "trig": "Deposited during the announced Happy Hour (1 hour, at a random time each week)", "valid": "During Happy Hour only", "script": "Happy Hour Drop! You deposited during Happy Hour, so you get a Time 2 Race. Hope your horse finishes 1st!"}}, "confetti": ["#ffcc33", "#ffffff", "#5d8bff"], "confettiBig": ["#ffcc33", "#fff1b8", "#ffffff", "#5d8bff"]};
 // ---------- shared helpers ----------
 const $=id=>document.getElementById(id);
-// Campaign sheet: ONE deposit of ₱200+ = 1 run (a bigger deposit is still 1), max 5 runs/day; Wager ×1; deposits count 12 PM–11:59 PM, runs usable until 11:59 PM the same day; max bonus ₱10,000/day
+// Campaign sheet: ONE deposit of ₱200+ = 1 run (₱400 = 2 — deposits add up), max 5 runs/day; Wager ×1; deposits count 12 PM–11:59 PM, runs usable until 11:59 PM the same day; max bonus ₱10,000/day
 const RUN_DEP=200,WAGER_X=1,DAILY_CAP=10000,HOURS="12 PM–11:59 PM",MAX_RUNS=5;
 const PRIZES=[8.88,8.88,8.88,8.88,15.88,20.88]; // 6th,5th,4th,3rd,2nd,1st place
 const WEIGHTS=[30,20,20,20,5,5];                // % chance, same order (sum 100)
@@ -692,7 +692,7 @@ const GAME=(()=>{
   const G={label:"Time 2 Race",title:"TIME 2 RACE",weights:WEIGHTS, // % for 6th,5th,4th,3rd,2nd,1st place
     btn:"Pick a horse first",
     how:["Tick the T&C box.","Pick one of the six horses in the paddock (or tap its lane on the track). They differ only in looks.","Press Start the race.","Your horse's finishing place sets your prize. Prizes are random in every run."],
-    note:"Pick a horse, then start the race. Your horse's finishing place is your prize. Every ₱200 deposit = 1 run.",
+    note:"Pick a horse, then start the race. Your horse's finishing place is your prize. Every ₱200 in deposits = 1 run.",
     build(play,ctx){
       sel=null;lanes=[];cards=[];thrill(false);
       const pad=el("div","paddock");pad.appendChild(el("p","pad-h","Pick your horse"));
@@ -811,7 +811,7 @@ const ctx={
 };
 function renderMech(){
   $("mechOffer").textContent=GAME.label;
-  const steps=["<b>One deposit of "+php(CONF.perPlay)+" or more = 1 run</b>, up to <b>"+CONF.maxPlays+" runs a day</b>. A bigger deposit is still 1 run — deposit again for another.",
+  const steps=["<b>Every "+php(CONF.perPlay)+" of accumulated deposits = 1 run</b>, up to <b>"+CONF.maxPlays+" runs a day</b>. Deposits add up, whatever their size — ₱400 = 2 runs.",
     "<b>Only for slot games.</b> Wager ×"+CONF.turnover+": the bonus must be wagered before it can be withdrawn.",
     "<b>Deposits count "+hoursTxt()+".</b> Use your runs until "+playEndTxt()+" the same day; your link stops working at midnight. Max promo bonus: "+php(CONF.dailyCap)+" per day.",
     "<b>How to unlock:</b> deposit inside the hours above, then ask your agent for your personal game link. Your deposits are read from the Time2Bet system, so nobody types an amount by hand."]
@@ -885,7 +885,7 @@ function lockLobby(){
   if((S.playsTotal||0)<=0||(S.playsLeft||0)<=0){
     $("range").textContent=(S.playsTotal||0)<=0?"Waiting for a qualifying deposit.":"All runs played.";
     $("note").textContent=(S.playsTotal||0)<=0
-      ?("One deposit of "+php(CONF.perPlay)+" or more between "+hoursTxt()+" = 1 run.")
+      ?("Every "+php(CONF.perPlay)+" of accumulated deposits between "+hoursTxt()+" = 1 run.")
       :("You have used all "+S.playsTotal+" run"+(S.playsTotal===1?"":"s")+" for today.");return}
   $("range").textContent="Almost there.";
   $("note").textContent=(S.missing&&S.missing.length)
