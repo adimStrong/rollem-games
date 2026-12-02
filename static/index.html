@@ -428,7 +428,7 @@ h1.game{font-family:var(--display);font-weight:400;font-size:clamp(34px,10vw,50p
     <h2>Link maker · Swerte Lights</h2>
     <p class="hint" id="adminGate">Checking access…</p>
     <div id="adminBody" hidden style="display:grid;gap:14px">
-      <p class="hint">Type the player's <b>username, user ID, or game ID</b>. The system reads their Success deposits (<span class="hrs">12:00 PM–11:59 PM</span>) and turnover for today straight from the TamasaPH database. <b>Every <span class="perplay">₱200</span> deposit = 1 play (max <span class="maxplays">5</span>/day); each play unlocks after 1× turnover on <span class="wgame">any game</span>.</b> The server draws the prize (₱8.00 / ₱18.00, with a WILD round on some plays) and records it in the wins ledger at once. The link stays playable until <span class="phrs">11:59 PM</span> today and expires at midnight.</p>
+      <p class="hint">Type the player's <b>username, user ID, or game ID</b>. The system reads their Success deposits (<span class="hrs">12:00 PM–11:59 PM</span>) and turnover for today straight from the TamasaPH database. <b>Every <span class="perplay">₱200</span> in deposits = 1 play (max <span class="maxplays">5</span>/day); each play unlocks after 1× turnover on <span class="wgame">any game</span>.</b> The server draws the prize (₱8.00 / ₱18.00, with a WILD round on some plays) and records it in the wins ledger at once. The link stays playable until <span class="phrs">11:59 PM</span> today and expires at midnight.</p>
       <label class="field"><span>Player username, user ID, or game ID</span><div class="btnrow"><input class="inp" id="acct" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. juan123 or 482910" style="flex:1;min-width:0"><button class="btn small" id="lookupBtn" type="button">Check</button></div></label>
       <div class="tierbox" id="aTier"></div>
       <div class="offerbox" id="offerBox" hidden></div>
@@ -511,7 +511,7 @@ h1.game{font-family:var(--display);font-weight:400;font-size:clamp(34px,10vw,50p
       <h2 id="tncTitle">Swerte Lights Terms &amp; Conditions</h2>
       <ol>
         <li>Open to verified TamasaPH players aged 21 and above. Self-excluded, restricted or unverified accounts are not eligible.</li>
-        <li>One deposit of ₱200 or more made between 12:00 PM and 11:59 PM gives 1 play — a bigger deposit is still 1 play, and two ₱200 deposits are 2 plays, up to 5 plays per player per day. Your plays are on the personal link from your agent; your deposits are checked automatically from your account. Pending, failed or reversed deposits do not qualify.</li>
+        <li>Every ₱200 of accumulated deposits made between 12:00 PM and 11:59 PM gives 1 play (₱400 = 2 plays — deposits add up, whatever their size), up to 5 plays per player per day. Your plays are on the personal link from your agent; your deposits are checked automatically from your account. Pending, failed or reversed deposits do not qualify.</li>
         <li>Each play unlocks only once your turnover for the day reaches 1× the deposit for that play (₱200 deposit → ₱200 in bets, ₱400 → ₱400, and so on). Bets on any game count. Turnover is read from your account and refreshes every few minutes.</li>
         <li>The promo runs daily: deposits count from 12:00 PM to 11:59 PM, and the plays on your link must be used by 11:59 PM the same day — your link expires at midnight and cannot be used the next day. Total bonus paid by this promo is capped at ₱15,000 per day for all players; once the cap is reached, new plays wait for the next day.</li>
         <li>Each play's bonus is set at random by the system the moment you press START: ₱8.00 or ₱18.00. In Swerte Lights the light runs around the board and stops on a symbol of your prize group. On some plays the light lands on WILD and then hits every symbol of one group once; the hits add up to the same prizes. Where the light stops makes no difference to the amount. The ₱777 max jackpot (77), BAR BAR (₱77) and the ₱777 wild tease are display-only and can never be won or collected. This is an animated promo game only, not a bet.</li>
@@ -550,7 +550,7 @@ const BRAND={key:"tamasa-lights",name:"TamasaPH",game:"Swerte Lights",confetti:[
 
 HOW TO JOIN
 
-• One deposit of ${php(CONF.perPlay)} or more = 1 FREE PLAY (a bigger deposit is still 1)
+• Every ${php(CONF.perPlay)} of accumulated deposits = 1 FREE PLAY (₱400 = 2 — deposits add up)
 • Maximum of ${CONF.maxPlays} FREE PLAYS per player per day.
 • ${anyGame()?"Bets on any game count toward the turnover requirement.":"Only slot games qualify for this promotion."}
 • Each FREE PLAY unlocks once you complete the ${CONF.turnover}× turnover requirement.
@@ -977,7 +977,7 @@ function sigOf(r){return JSON.stringify([r.exists,r.expired,r.stopped,r.stopNote
 async function refresh(force){if(mode!=="player")return;let r=null;try{r=await fetch("/api/session/"+encodeURIComponent(code)).then(r=>r.json())}catch(e){}
   if(!r)return;if(r.config){CONF=r.config;syncOdds()}S=r;const sig=sigOf(r);if(force||sig!==lastSig){lastSig=sig;buildView()}}
 function renderMech(){
-  const steps=["<b>One deposit of "+php(CONF.perPlay)+" or more = 1 play</b>, up to <b>"+CONF.maxPlays+" plays per day</b>. A bigger deposit is still 1 play — deposit again for another. Deposits count from "+hours()+".",
+  const steps=["<b>Every "+php(CONF.perPlay)+" of accumulated deposits = 1 play</b>, up to <b>"+CONF.maxPlays+" plays per day</b>. Deposits add up, whatever their size — ₱400 = 2 plays. Deposits count from "+hours()+".",
     "<b>"+wagerRule()+"</b> Each play unlocks once your "+wagerLabel()+" reaches <b>"+CONF.turnover+"× the deposit</b> ("+php(CONF.perPlay)+" deposit → "+php(CONF.perPlay*CONF.turnover)+" in bets). Your deposits and turnover are checked automatically from your account — nothing to send.",
     "<b>Hours:</b> deposits count "+hours()+" · play until "+playEnd()+" daily. <b>Max bonus:</b> "+php(CONF.dailyCap)+" per day for all players.",
     "<b>How to get your link:</b> ask your agent after you deposit. Your link works until "+playEnd()+" on the day it was issued, then expires at midnight; deposit again and your next play unlocks on the same link.",
@@ -990,7 +990,7 @@ function renderMech(){
 }
 function setGo(show,text){const g=$("goBtn");g.hidden=!show;if(text)g.textContent=text;g.disabled=false;g.classList.remove("pressed");g.classList.toggle("startbtn",text==null||text==="START")}
 const HOWTO="The light runs around the board and stops on your bonus. Every play wins!";
-function rangeText(){if(S&&S.free)return "🎁 <b>Promo FREE PLAY</b> · isang libreng laro · walang deposit o turnover na kailangan";return "Every "+php(CONF.perPlay)+" deposit = 1 play · <b>"+N+" play"+(N===1?"":"s")+"</b> today ("+php(S.dep)+" deposited) · every play wins a bonus"}
+function rangeText(){if(S&&S.free)return "🎁 <b>Promo FREE PLAY</b> · isang libreng laro · walang deposit o turnover na kailangan";return "Every "+php(CONF.perPlay)+" in deposits = 1 play · <b>"+N+" play"+(N===1?"":"s")+"</b> today ("+php(S.dep)+" deposited) · every play wins a bonus"}
 function lockView(label,msg){GAME.build($("play"));$("range").textContent="";$("count").hidden=false;$("count").textContent=label;setGo(false);cheer("");$("note").textContent=msg}
 function lockReason(){
   if(!S.playOpen)return {cheer:"Game closed for today.",note:"Swerte Lights is open "+playHours()+" daily. Come back tomorrow — ask your agent for a new link after your next deposit."};
@@ -1006,7 +1006,7 @@ function buildView(){
   GAME.stop();
   $("goBtn").setAttribute("aria-disabled",String(!$("agree").checked));
   if(mode!=="player"){
-    N=DEMO_N;$("range").innerHTML="Every "+php(CONF.perPlay)+" deposit = 1 play · <b>demo</b> · "+N+" plays · every play wins a bonus";GAME.build($("play"));
+    N=DEMO_N;$("range").innerHTML="Every "+php(CONF.perPlay)+" in deposits = 1 play · <b>demo</b> · "+N+" plays · every play wins a bonus";GAME.build($("play"));
     const P=demoPlays,last=P[P.length-1];
     if(last&&!last.seen){cur=last;GAME.finish(last.cell,last.prize,last);showResult(false);return}
     if(P.length>=N){cur=null;if(last)GAME.finish(last.cell,last.prize,last);showSummary();return}
