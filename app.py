@@ -405,21 +405,31 @@ def summary(cur, user, date: str):
     open_row = bool(cur_row and cur_row["status"] == "open")
     plays_total = None
     missing = []
-    if ENTRY_MODE == "deposit":
-        # each qualifying deposit funds its OWN spin (2026-11-22, matching the cg3 games): spin k's
-        # gate is ABSOLUTE -- today's slot turnover >= TURNOVER_MULT x the sum of quals 1..k. The
-        # incremental-baseline machinery above is deliberately unused in this mode.
-        quals = [d for d in deps if d["amount"] >= MIN_DEPOSIT]
-        plays_total = min(len(quals), ROUNDS_PER_DAY)
+    if ENTRY_MODE in ("deposit", "accum"):
+        # deposit (2026-11-22): each qualifying deposit funds its OWN spin.
+        # accum (2026-11-24, JD): every MIN_DEPOSIT pesos of ACCUMULATED Success deposits = 1 spin
+        # (₱400 = 2), however the deposits are split. In both modes the gates are ABSOLUTE: spin k
+        # needs today's slot turnover >= TURNOVER_MULT x (the deposit value behind spins 1..k); the
+        # incremental-baseline machinery above is deliberately unused.
         k = used if open_row else used + 1
-        need_amt = TURNOVER_MULT * sum(d["amount"] for d in quals[:min(k, len(quals))])
+        if ENTRY_MODE == "accum":
+            plays_total = min(int(dep_total // MIN_DEPOSIT), ROUNDS_PER_DAY)
+            need_amt = TURNOVER_MULT * MIN_DEPOSIT * k
+        else:
+            quals = [d for d in deps if d["amount"] >= MIN_DEPOSIT]
+            plays_total = min(len(quals), ROUNDS_PER_DAY)
+            need_amt = TURNOVER_MULT * sum(d["amount"] for d in quals[:min(k, len(quals))])
         slot = slot_today
         dep_ok = 1 <= k <= plays_total
         bet_ok = slot >= need_amt or override
         if used >= ROUNDS_PER_DAY and not open_row:
             missing.append("tapos na ang %d ikot mo ngayong araw" % ROUNDS_PER_DAY)
         elif not dep_ok:
-            missing.append("mag-deposit pa ng ₱%s pataas (bawat deposit = 1 ikot)" % f"{MIN_DEPOSIT:,.0f}")
+            if ENTRY_MODE == "accum":
+                short = max(0.0, MIN_DEPOSIT * k - dep_total)
+                missing.append("mag-deposit pa ng ₱%s (bawat ₱%s sa kabuuang deposit = 1 ikot)" % (f"{short:,.0f}", f"{MIN_DEPOSIT:,.0f}"))
+            else:
+                missing.append("mag-deposit pa ng ₱%s pataas (bawat deposit = 1 ikot)" % f"{MIN_DEPOSIT:,.0f}")
         if not bet_ok:
             missing.append("mag-slots/casino pa ng ₱%s" % f"{need_amt - slot:,.0f}")
     else:
@@ -468,7 +478,7 @@ def summary(cur, user, date: str):
         # new deposit at all (real incident 2026-10-29: 38 free rounds, ₱816, one player, ~10 min).
         "canPick": open_row
                    or (used < ROUNDS_PER_DAY
-                       and ((used < plays_total) if ENTRY_MODE == "deposit" else need_amt > 0)),
+                       and ((used < plays_total) if ENTRY_MODE in ("deposit", "accum") else need_amt > 0)),
         "playsTotal": plays_total,
         "entryMode": ENTRY_MODE,
         "needAmt": need_amt,
@@ -828,11 +838,11 @@ def pick(code):
         elif len(rows) >= ROUNDS_PER_DAY:
             conn.rollback()
             return jsonify({"error": "done", "msg": "Tapos na ang races mo ngayong araw. Balik bukas."}), 409
-        elif ENTRY_MODE == "deposit" and len(rows) + 1 > (s.get("playsTotal") or 0):
-            # deposit mode: a new round exists only when a NEW qualifying deposit backs it
+        elif ENTRY_MODE in ("deposit", "accum") and len(rows) + 1 > (s.get("playsTotal") or 0):
+            # deposit/accum mode: a new round exists only when NEW deposit value backs it
             conn.rollback()
-            return jsonify({"error": "no_new_deposit", "msg": "Walang bagong deposit pa — bawat ₱%d na deposit = 1 race. Mag-deposit muna para sa susunod." % MIN_DEPOSIT}), 409
-        elif ENTRY_MODE != "deposit" and need_amt <= 0:
+            return jsonify({"error": "no_new_deposit", "msg": "Walang bagong deposit pa — bawat ₱%d sa kabuuang deposit = 1 race. Mag-deposit muna para sa susunod." % MIN_DEPOSIT}), 409
+        elif ENTRY_MODE not in ("deposit", "accum") and need_amt <= 0:
             # Backend enforcement, not just the frontend/canPick hint: a round can only be created
             # when there is a genuinely NEW, unconsumed deposit to fund it (need_amt > 0). This is
             # the exact gate that was missing in the 2026-10-29 incident -- never rely on canPick
