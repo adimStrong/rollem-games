@@ -18,10 +18,10 @@ window.RG = (function () {
   function mech() {
     if (!CONF || !el("mech")) return;   // the reward card replaces the start screen; nothing to fill then
     const wager = (CONF.wagerCats || []).includes("all") ? "Any game counts" : "Slot games only";
-    el("mech").innerHTML = ["Deposit " + php(CONF.perPlay) + " = 1 entry", (CONF.turnover || 1) + "x wagering", wager,
+    el("mech").innerHTML = ["Every " + php(CONF.perPlay) + " in deposits = 1 entry", (CONF.turnover || 1) + "x wagering", wager,
       "Max " + CONF.maxPlays + " entries per day", "Shared with Roll It"].map(t => "<span>" + esc(t) + "</span>").join("");
     el("rgFoot").innerHTML = "Every play wins a bonus, set by the server when you press START. Entries are shared with Roll It: "
-      + "each " + esc(php(CONF.perPlay)) + " deposit gives one play in <b>either</b> game, not both. Play until " + esc(CONF.playUntil || "23:59") + ".";
+      + "every " + esc(php(CONF.perPlay)) + " in deposits gives one play in <b>either</b> game, not both. Play until " + esc(CONF.playUntil || "23:59") + ".";
   }
   function setStart(enabled, label) { const b = el("start"); if (!b || !el("ov").contains(b)) return; b.disabled = !enabled; b.textContent = label || "START"; }
   function status(msg, bad) { const s = el("rgStatus"); if (!s) return; s.textContent = msg || ""; s.classList.toggle("bad", !!bad); }

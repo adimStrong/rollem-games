@@ -108,7 +108,7 @@ async function login(){$("gateMsg").textContent="Checking…";$("gateMsg").class
   if(!r.ok){$("gateMsg").textContent="Wrong password.";$("gateMsg").className="msg bad";return}
   token=(await r.json()).token;try{sessionStorage.setItem("cg-admin-token",token)}catch(e){}$("gateMsg").textContent="";unlock()}
 const link=()=>look&&look.code?location.origin+"/chad/#"+look.code:"";
-function message(){return "🔨 CHAD SMASH — Roll'em\nSmash Chad in 15 seconds — every play wins a bonus! 🎉\n• "+php(CONF.perPlay)+" deposit = 1 entry (max "+CONF.maxPlays+"/day)\n• "+(CONF.turnover||1)+"x turnover bago ma-unlock\n• Same entry as Roll It — isang game lang per entry\n\n🔗 Play here: "+link()}
+function message(){return "🔨 CHAD SMASH — Roll'em\nSmash Chad in 15 seconds — every play wins a bonus! 🎉\n• "+php(CONF.perPlay)+" in deposits = 1 entry (max "+CONF.maxPlays+"/day)\n• "+(CONF.turnover||1)+"x turnover bago ma-unlock\n• Same entry as Roll It — isang game lang per entry\n\n🔗 Play here: "+link()}
 function render(){
   const st=$("status"),l=look;$("linkBox").hidden=!(l&&l.code);$("makeRow").hidden=!(l&&l.found&&!l.code);st.hidden=!(l&&l.found);
   if(!l||!l.found){if(l&&!l.found){$("aMsg").textContent="Not found: "+l.account+". Use the username, user ID or game ID.";$("aMsg").className="msg bad"}return}
