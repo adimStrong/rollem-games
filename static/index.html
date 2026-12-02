@@ -753,7 +753,7 @@ const BRAND={"key":"gamespot-cards","name":"GameSpot","confetti":["#b8860b","#ff
   "script":"Hi! It's respawn time at GameSpot. Your verified deposit unlocked Power-Up Cards: press START, pick 1 of the 4 cards, and every play wins a bonus!"};
 // ---------- shared helpers ----------
 const $=id=>document.getElementById(id);
-const PLAY_DEP=200,DAILY_CAP=10000,WAGER_X=1; // every ₱200 verified deposit = 1 play; Wager ×1; 12 PM–11:59 PM; max bonus ₱10,000/day (GameSpot)
+const PLAY_DEP=200,DAILY_CAP=10000,WAGER_X=1; // every ₱200 verified in deposits = 1 play; Wager ×1; 12 PM–11:59 PM; max bonus ₱10,000/day (GameSpot)
 const PRIZES=[7,17],WEIGHTS=[90,10]; // ₱7 Common (coin/potion/shield/boots) 90%, ₱17 Rare (sword/helmet/gem) 10% (the weights are admin only, never shown to players)
 // per-symbol WILD values in centavos; each group's symbols add up exactly to its prize (asserted at load). Players see them on the strip during a WILD round.
 // A normal stop pays the GROUP prize; a WILD round hits every symbol of one group once, so the wild total matches the same prizes.
@@ -842,7 +842,7 @@ function lockLobby(){
   if(!S.playOpen)return say("Closed for today.","The game runs until "+playEndTxt()+". Bukas na ulit.");
   if(S.capped)return say("Daily bonus budget reached.","Bukas na ulit.");
   if((S.playsTotal||0)<=0)return say("Waiting for a qualifying deposit.",
-    "One deposit of "+php(CONF.perPlay)+" or more between "+hoursTxt()+" = 1 play.");
+    "Every "+php(CONF.perPlay)+" of accumulated deposits between "+hoursTxt()+" = 1 play.");
   if((S.playsLeft||0)<=0)return say("All plays used.",
     "You have used all "+S.playsTotal+" play"+(S.playsTotal===1?"":"s")+" for today.");
   return say("Almost there.",(S.missing&&S.missing.length)
@@ -1103,7 +1103,7 @@ function renderMech(){
   const steps=["<b>Who can join:</b> GameSpot players with no deposit in the last 30+ days.",
     "<b>How to unlock:</b> First verified deposit after a Tele call (Voiso call + SMS). Your agent verifies your deposit and gives you your personal game link.",
     "<b>Validity:</b> 3 days from the call.",
-    "<b>Every "+php(PLAY_DEP)+" deposit = 1 play.</b> For example, ₱1,000 = 5 plays, all on the personal link from your agent.",
+    "<b>Every "+php(PLAY_DEP)+" in deposits = 1 play.</b> For example, ₱1,000 = 5 plays, all on the personal link from your agent.",
     "<b>Only for slot games</b>. <b>Wager ×"+WAGER_X+"</b>: the bonus must be wagered "+WAGER_X+"× before it can be withdrawn.",
     "<b>Hours:</b> 12 PM–11:59 PM daily. Max bonus <b>"+php(DAILY_CAP)+"</b> per day."];
   $("mechSteps").innerHTML=steps.map(s=>"<li>"+s+"</li>").join("");
@@ -1137,7 +1137,7 @@ function buildView(){
   $("range").innerHTML=(mode==="player"
     ?("Deposits today ("+hoursTxt()+"): <b>"+php(S.dep||0)+"</b> · <b>"+N+" play"+(N>1?"s":"")
       +"</b> · used <b>"+(S.playsUsed||0)+"</b> · left <b>"+(S.playsLeft||0)+"</b>")
-    :("One deposit of "+php(CONF.perPlay)+" or more = 1 play · <b>"+N+" play"+(N>1?"s":"")
+    :("Every "+php(CONF.perPlay)+" of accumulated deposits = 1 play · <b>"+N+" play"+(N>1?"s":"")
       +"</b> · every play wins a bonus"));
   state=load()||{plays:[]};
   const P=plays(),last=P[P.length-1];
