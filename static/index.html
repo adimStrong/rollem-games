@@ -211,7 +211,8 @@ textarea{width:100%;min-height:180px;resize:vertical;font:600 16px/1.4 var(--bod
         <ol class="alist" id="admList"></ol>
         <div class="arow"><button type="button" class="go" id="admStart">Start race</button><button type="button" id="admNew" hidden>New race</button></div>
         <div id="admLast"></div>
-        <h4>History</h4><ol class="ahist" id="admHist"></ol>
+        <div id="promoBox"><h4>Promo free link</h4><p class="astat">Para sa giveaway: site players lang, <b>ISANG libreng laro</b>, walang deposit o turnover. Mamamatay ang link sa hatinggabi; ang panalo ay kasama pa rin sa daily budget.</p><label for="pAcct">Game username / User ID</label><div class="arow"><input id="pAcct" autocomplete="off" spellcheck="false" placeholder="e.g. GBP123"></div><label for="pTg">Telegram username</label><div class="arow"><input id="pTg" autocomplete="off" spellcheck="false" placeholder="@telegram"><button type="button" class="go" id="pMakeBtn">Make free link</button></div><p class="amsg" id="pMsg" role="status"></p><div id="pLinkField" hidden><div class="arow"><code id="pLink"></code></div><div class="arow"><button type="button" id="pCopyLink">Copy link</button><button type="button" id="pCopyMsg">Copy message + link</button></div></div><ol class="ahist" id="pList"></ol></div>
+<h4>History</h4><ol class="ahist" id="admHist"></ol>
         <div class="arow"><a id="admCsv" class="abtn" href="#">Download results (CSV)</a><button type="button" id="admLogout">Log out</button></div>
       </div>
       <p class="amsg" id="admMsg" role="status"></p>
@@ -1538,16 +1539,54 @@ async function loadLinksToday(){
   $('admHist').innerHTML=rows.length?rows.slice(0,15).map(p=>'<li>'+esc(p.account)+' · '+(p.plays||0)+' race(s) · won '+php(p.won||0)+'</li>').join('')
     :'<li class="empty">No links issued today yet.</li>';
 }
+function pMsgSet(t){const m=$('pMsg');if(m)m.textContent=t||''}
+async function pCopy(t,btn){
+  try{await navigator.clipboard.writeText(t)}
+  catch(e){try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');document.body.removeChild(ta)}catch(e2){return}}
+  if(btn){const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1500)}}
+async function makeFreeLink(force){
+  if(!$('pAcct')||!$('pTg'))return;
+  const a=$('pAcct').value.trim(),tg=$('pTg').value.trim();
+  if(!a||!tg){pMsgSet('Kailangan ang game username AT Telegram username.');return}
+  pMsgSet('Making the promo link\u2026');
+  const r=await api('/api/free-link',{method:'POST',body:JSON.stringify({account:a,tg:tg,force:!!force})});
+  if(!r.ok){
+    if(r.j&&r.j.needForce&&!force){
+      if(confirm((r.j.msg||'')+'\n\nGawan pa rin ng FREE link si "'+a+'" (UNVERIFIED)?')){makeFreeLink(true)}
+      else{pMsgSet('Hindi ginawa ang link.')}
+      return}
+    pMsgSet((r.j&&(r.j.msg||r.j.error))||'Error');return}
+  const link=location.origin+'/#'+r.j.code;
+  if($('pLink'))$('pLink').textContent=link;
+  if($('pLinkField'))$('pLinkField').hidden=false;
+  pMsgSet('Free link ready para kay '+(r.j.name||r.j.account)+' \u00b7 TG @'+r.j.tg
+    +(r.j.verified===false?' \u00b7 \u26a0\ufe0f UNVERIFIED account':''));
+  loadFreeLinks()}
+function promoMsg(){return '\ud83c\udf81 FREE PLAY promo\nIsang LIBRENG laro para sa\'yo \u2014 walang deposit at walang turnover na kailangan!\n\u2022 1 free play, siguradong may bonus\n\u2022 Valid ngayong araw lang\n\n\ud83d\udd17 Play here: '+($('pLink')?$('pLink').textContent:'')}
+async function loadFreeLinks(){
+  if(!$('pList'))return;
+  const r=await api('/api/free-links');
+  if(!r.ok)return;
+  const rows=(r.j&&r.j.links)||[];
+  $('pList').innerHTML=rows.length?rows.map(l=>'<li>@'+esc(l.tg||'?')+' \u00b7 <b>'+esc(l.account)+'</b>'+(l.verified===false?' \u00b7 \u26a0\ufe0f UNVERIFIED':'')+' \u00b7 '+(l.used?'PLAYED '+php(l.amount)+' ('+esc(l.usedAt)+')':'not yet played \u00b7 made '+esc(l.madeAt))+'</li>').join(''):'<li class="empty">No promo links today yet.</li>'}
 $('admLoginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const r=await api('/api/admin-login',{method:'POST',body:JSON.stringify({password:$('admPass').value})});
   if(!r.ok||!r.j||!r.j.token){admMsg((r.j&&(r.j.msg||r.j.error==='invalid'?'Wrong password. Try again.':r.j.error))||'Login failed.',true);return}
   NET.token=r.j.token;NET.authed=true;try{sessionStorage.setItem('gbr-admin',NET.token)}catch(e){}
-  $('admPass').value='';admMsg('');renderAdmin();loadLinksToday();
+  $('admPass').value='';admMsg('');renderAdmin();loadLinksToday();loadFreeLinks();
 });
 $('admAddForm').addEventListener('submit',e=>{e.preventDefault();doLookup();});
 $('admStart').onclick=()=>makeLink(false);
 $('admNew').onclick=()=>makeLink(true);
+if($('pMakeBtn'))$('pMakeBtn').onclick=()=>makeFreeLink(false);
+if($('pTg'))$('pTg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();makeFreeLink(false)}});
+if($('pAcct'))$('pAcct').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();makeFreeLink(false)}});
+if($('pCopyLink'))$('pCopyLink').onclick=()=>pCopy($('pLink').textContent,$('pCopyLink'));
+if($('pCopyMsg'))$('pCopyMsg').onclick=()=>{
+  if(!$('pLink').textContent){pMsgSet('Make a free link first.');return}
+  pCopy(promoMsg(),$('pCopyMsg'))};
 $('admClose').onclick=()=>{$('admin').hidden=true;};
 $('admLogout').onclick=()=>{NET.authed=false;NET.token=null;try{sessionStorage.removeItem('gbr-admin')}catch(e){}renderAdmin();};
 // `mode` is decided once, at parse time, from the hash. So changing the hash in the SAME tab -- which
@@ -1561,7 +1600,7 @@ addEventListener('hashchange',()=>{
 
 // ---- boot (same name the dev's boot() already calls) ----------------------------------------------
 async function netStart(){
-  if(mode==='admin'){openAdmin();if(NET.token)loadLinksToday();
+  if(mode==='admin'){openAdmin();if(NET.token){loadLinksToday();loadFreeLinks();}
     try{const c=await api('/api/config');if(c.ok&&c.j)CONF=Object.assign(CONF,c.j)}catch(e){}
     renderAdmin();return;}
   if(mode!=='player'){ // plain URL: the dev page's own local demo, nothing recorded
