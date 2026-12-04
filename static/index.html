@@ -394,6 +394,7 @@ h1.game{font-family:var(--display);font-weight:400;font-size:clamp(26px,7.5vw,38
         <div class="btnrow"><button class="btn small" id="copyLink" type="button">Copy link</button><button class="btn small" id="copyMsg" type="button">Copy message + link</button><button class="btn small ghost" id="newLink" type="button" disabled>Make link</button></div>
       </div>
       <p class="hint" id="aMsg"></p>
+      <div class="tierbox" id="promoBox"><strong>Promo free link</strong><p class="hint">Para sa giveaway: site players lang, <b>ISANG libreng laro</b>, walang deposit o turnover na kailangan. Mamamatay ang link sa hatinggabi; ang panalo ay kasama pa rin sa daily budget.</p><div class="btnrow"><input class="inp" id="pAcct" type="text" autocomplete="off" spellcheck="false" placeholder="game username / user ID" style="flex:1;min-width:0"><input class="inp" id="pTg" type="text" autocomplete="off" spellcheck="false" placeholder="@telegram" style="flex:1;min-width:0"><button class="btn small" id="pMakeBtn" type="button">Make free link</button></div><p class="hint" id="pMsg"></p><div class="field" id="pLinkField" hidden><span>Promo link</span><div class="linkrow"><code id="pLink"></code></div><div class="btnrow"><button class="btn small" id="pCopyLink" type="button">Copy link</button><button class="btn small" id="pCopyMsg" type="button">Copy message + link</button></div></div><div id="pList"></div></div>
       <div class="fx" hidden>
         <h3>Today's players</h3>
         <div class="tblwrap"><table class="ptab"><thead><tr><th>Player</th><th>Deposit</th><th>TO</th><th>Status</th><th>Runs</th><th>By</th><th></th></tr></thead><tbody id="pRows"></tbody></table></div>
@@ -969,10 +970,44 @@ let who=null,LOOK=null;if(mode==="admin"){$("admin").hidden=false;$("previewLabe
 const pageBase=()=>location.href.split("#")[0].split("?")[0];
 function playerLink(){return pageBase()+"#"+cfg.code}
 function admMsg(t){const m=$("aMsg");if(m)m.textContent=t||""}
+// copyText was referenced by the Copy link / Copy message handlers below but never defined in
+// this file -- both buttons threw ReferenceError on click. Defining it here fixes them and the
+// promo card's own copy buttons.
+async function copyText(t,btn){
+  try{await navigator.clipboard.writeText(t)}
+  catch(e){try{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
+    ta.select();document.execCommand("copy");document.body.removeChild(ta)}catch(e2){return}}
+  if(btn){const o=btn.textContent;btn.textContent="Copied";setTimeout(()=>btn.textContent=o,1500)}}
+function pMsgSet(t){const m=$("pMsg");if(m)m.textContent=t||""}
+async function makeFreeLink(force){
+  if(!$("pAcct")||!$("pTg"))return;
+  const a=$("pAcct").value.trim(),tg=$("pTg").value.trim();
+  if(!a||!tg){pMsgSet("Kailangan ang game username AT Telegram username.");return}
+  pMsgSet("Making the promo link\u2026");
+  const r=await api("/api/free-link",{method:"POST",body:JSON.stringify({account:a,tg:tg,force:!!force})});
+  if(!r.ok){
+    if(r.j&&r.j.needForce&&!force){
+      if(confirm((r.j.msg||"")+"\n\nGawan pa rin ng FREE link si \""+a+"\" (UNVERIFIED)?")){makeFreeLink(true)}
+      else{pMsgSet("Hindi ginawa ang link.")}
+      return}
+    pMsgSet((r.j&&(r.j.msg||r.j.error))||"Error");return}
+  const link=pageBase()+"#"+r.j.code;
+  if($("pLink"))$("pLink").textContent=link;
+  if($("pLinkField"))$("pLinkField").hidden=false;
+  pMsgSet("Free link ready para kay "+(r.j.name||r.j.account)+" \u00b7 TG @"+r.j.tg
+    +(r.j.verified===false?" \u00b7 \u26a0\ufe0f UNVERIFIED account":""));
+  loadFreeLinks()}
+function promoMsg(){return "\ud83c\udf81 FREE PLAY promo\nIsang LIBRENG laro para sa'yo \u2014 walang deposit at walang turnover na kailangan!\n\u2022 1 free play, siguradong may bonus\n\u2022 Valid ngayong araw lang\n\n\ud83d\udd17 Play here: "+($("pLink")?$("pLink").textContent:"")}
+async function loadFreeLinks(){
+  if(!$("pList"))return;
+  const r=await api("/api/free-links");
+  if(!r.ok)return;
+  const rows=(r.j&&r.j.links)||[];
+  $("pList").innerHTML=rows.length?rows.map(l=>"<p class='hint'>@"+esc(l.tg||"?")+" \u00b7 <b>"+esc(l.account)+"</b>"+(l.verified===false?" \u00b7 \u26a0\ufe0f UNVERIFIED":"")+" \u00b7 "+(l.used?"PLAYED "+php(l.amount)+" ("+esc(l.usedAt)+")":"not yet played \u00b7 made "+esc(l.madeAt))+"</p>").join(""):""}
 function showBody(){
   $("admLogin").hidden=true;$("adminBody").hidden=false;
   $("admWho").textContent="admin";$("logout").hidden=false;
-  adminUI();
+  adminUI();loadFreeLinks();
 }
 async function adminLogin(p){
   const r=await api("/api/admin-login",{method:"POST",body:JSON.stringify({password:p})});
@@ -1038,6 +1073,13 @@ $("logout").onclick=()=>{ADM=null;who=null;LOOK=null;
 $("code").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lookup(false)}});
 $("code").addEventListener("input",()=>{LOOK=null;cfg.code="juan123";adminUI()});
 $("newLink").onclick=()=>lookup(true);
+if($("pMakeBtn"))$("pMakeBtn").onclick=()=>makeFreeLink(false);
+if($("pTg"))$("pTg").addEventListener("keydown",e=>{if(e.key==="Enter")makeFreeLink(false)});
+if($("pAcct"))$("pAcct").addEventListener("keydown",e=>{if(e.key==="Enter")makeFreeLink(false)});
+if($("pCopyLink"))$("pCopyLink").onclick=()=>copyText($("pLink").textContent,$("pCopyLink"));
+if($("pCopyMsg"))$("pCopyMsg").onclick=()=>{
+  if(!$("pLink").textContent){pMsgSet("Make a free link first.");return}
+  copyText(promoMsg(),$("pCopyMsg"))};
 $("copyLink").onclick=()=>copyText(playerLink(),$("copyLink"));
 $("copyMsg").onclick=()=>{
   if(!canLink()){admMsg("Check a qualifying player first.");return}
