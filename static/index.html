@@ -177,7 +177,7 @@ textarea{width:100%;min-height:180px;resize:vertical;font:600 16px/1.4 var(--bod
           <li><b>Every &#8369;200 of accumulated deposits</b> made between <b>12:00 PM and 11:59 PM</b> (Philippine time) = <b>1 free race</b>, up to <b>5 per day</b>. Deposits add up, whatever their size — ₱400 = 2 races.</li>
           <li>Each race unlocks once your turnover for the day reaches <b>1&times; that deposit</b> &mdash; bets on any game count. So a &#8369;5,000 deposit needs &#8369;5,000 of turnover before its race opens. Your deposits and turnover are read from your account automatically.</li>
           <li>Ask your agent for your personal link. It works until <b>11:59 PM</b> on the day it was issued and <b>expires at midnight</b>.</li>
-          <li>Prizes go by finishing place: <b>3rd &#8369;27 &middot; 4th &#8369;17 &middot; 5th&ndash;8th &#8369;7</b>. <b>1st (&#8369;177) and 2nd (&#8369;77) are display only and can never be won by a player</b> &mdash; those two places always go to the house carabaos.</li>
+          <li>Prizes go by finishing place: <b>3rd &#8369;27 &middot; 4th &#8369;17 &middot; 5th&ndash;8th &#8369;7</b>. <b>1st (&#8369;277) and 2nd (&#8369;77) are display only and can never be won by a player</b> &mdash; those two places always go to the house carabaos.</li>
           <li>Total bonus paid by this promo is capped at <b>&#8369;10,000 per day</b> for all players.</li>
         </ul>
         <p class="gbtnc">Your bonus is drawn by the server the moment you press Start and is recorded automatically &mdash; it is credited the following day at 1:00 PM after verification. Refreshing or reopening your link shows the same race again and never gives an extra one. This is an animated promo game only, not a bet.</p>
@@ -241,8 +241,8 @@ let players=['#1','#2','#3','#4','#5','#6','#7'],forcedWinner=null;
 
 function setPlayers(list){const c=[...new Set(list.map(s=>String(s).trim().slice(0,18)).filter(Boolean))].slice(0,7);if(c.length<2)return false;players=c;
   try{localStorage.setItem('kalabaw-names',JSON.stringify(c))}catch(e){}return true;}
-const PRIZES=[177,77,27,17,7,7,7,7],FIELD=8,MAX_SLOTS=5,HOUSE_N=0,HOUSE_NAMES=[],HOUSE_COLOR=0x1b1b1b;
-// Place chances for every real player (admin only, Ron): 1st ₱177 0% · 2nd ₱77 0% · 3rd ₱27 5% · 4th ₱7 80% · 5th–8th ₱7 share the other 15%.
+const PRIZES=[277,77,27,17,7,7,7,7],FIELD=8,MAX_SLOTS=5,HOUSE_N=0,HOUSE_NAMES=[],HOUSE_COLOR=0x1b1b1b;
+// Place chances for every real player (admin only, Ron): 1st ₱277 0% · 2nd ₱77 0% · 3rd ₱27 5% · 4th ₱7 80% · 5th–8th ₱7 share the other 15%.
 // Empty lanes are filled with random usernames so every racer looks like a player; 1st and 2nd always go to them.
 const P3=.05,P4_GIVEN_NOT3=80/95;
 function botName(taken){const P=['GBP','GBP','GBP','GB','GBX','PLY'];for(let t=0;t<50;t++){const id=P[Math.floor(Math.random()*P.length)]+String(Math.floor(Math.random()*90000)+(Math.random()<.5?100:10000));if(!taken.has(id)){taken.add(id);return id}}return 'GBP'+Date.now()%100000}
@@ -1290,7 +1290,7 @@ $('resetBtn').onclick=()=>{if(mode!=='demo')return;newRace();};
 window.TamarawRace.start=startRace;window.TamarawRace.reset=()=>newRace();
 window.__dbg={cam:null,get state(){return state},set phase(v){phaseT=v},set rt(v){raceT=v},snap(){snapCam=true},racers:()=>racers};
 function renderOdds(np){
-  const rows=[['1st',177],['2nd',77],['3rd',27],['4th',17],['5th–8th',7]];
+  const rows=[['1st',277],['2nd',77],['3rd',27],['4th',17],['5th–8th',7]];
   $('prizeBody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${php(r[1])}</td></tr>`).join('');}
 
 function applySlotNames(){const vals=[...document.querySelectorAll('.sname')].map(x=>x.value.trim().slice(0,18)).filter(Boolean);
@@ -1314,7 +1314,7 @@ let mode=RAW==='admin'?'admin':(CODE?'player':'demo');
 const NET={on:mode!=='demo',off:0,authed:false,token:null,race:null};
 try{NET.token=sessionStorage.getItem('gbr-admin')}catch(e){}
 const nowS=()=>Date.now()+NET.off;
-let CONF={perPlay:200,maxPlays:5,turnover:1,dailyCap:10000,depFrom:'12:00',depTo:'23:59',playFrom:'12:00',playUntil:'23:59',prizes:[{amt:7,p:95},{amt:27,p:5}],maxPrize:177,game:'GoBet Race',brandLabel:'GoBetplay'};
+let CONF={perPlay:200,maxPlays:5,turnover:1,dailyCap:10000,depFrom:'12:00',depTo:'23:59',playFrom:'12:00',playUntil:'23:59',prizes:[{amt:7,p:95},{amt:27,p:5}],maxPrize:277,game:'GoBet Race',brandLabel:'GoBetplay'};
 let SESS=null,CUR=null,PLAN=null,busyPlay=false,pollTimer=null;
 
 function php(n){const v=Number(n)||0;return '₱'+(Number.isInteger(v)?v.toLocaleString('en-US'):v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))}
@@ -1333,7 +1333,7 @@ async function api(path,opt){
 }
 
 // ---- the cosmetic plan: a finishing order that matches the amount the SERVER already drew ----------
-// PRIZES (above) is the prize BY PLACE: [177,77,27,7,7,7,7,7]. The player is always lane 0.
+// PRIZES (above) is the prize BY PLACE: [277,77,27,7,7,7,7,7]. The player is always lane 0.
 function placeIndexFor(amount){
   const a=Number(amount);
   const exact=PRIZES.indexOf(a);
