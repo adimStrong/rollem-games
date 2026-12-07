@@ -646,6 +646,7 @@ body{background:radial-gradient(60% 38% at 50% 0%,rgba(255,184,40,.34),transpare
         <div class="btnrow"><button class="btn small" id="copyLink" type="button">Copy link</button><button class="btn small" id="copyMsg" type="button">Copy message + link</button><button class="btn small ghost" id="newLink" type="button">New link (reset)</button></div>
       </div>
       <p class="hint" id="aMsg"></p>
+      <div class="tierbox" id="promoBox"><strong>Promo free link</strong><p class="hint">Para sa giveaway: site players lang, <b>ISANG libreng laro</b>, walang deposit o turnover na kailangan. Mamamatay ang link sa hatinggabi; ang panalo ay kasama pa rin sa daily budget.</p><div class="btnrow"><input class="inp" id="pAcct" type="text" autocomplete="off" spellcheck="false" placeholder="game username / user ID" style="flex:1;min-width:0"><input class="inp" id="pTg" type="text" autocomplete="off" spellcheck="false" placeholder="@telegram" style="flex:1;min-width:0"><button class="btn small" id="pMakeBtn" type="button">Make free link</button></div><p class="hint" id="pMsg"></p><div class="field" id="pLinkField" hidden><span>Promo link</span><div class="linkrow"><code id="pLink"></code></div><div class="btnrow"><button class="btn small" id="pCopyLink" type="button">Copy link</button><button class="btn small" id="pCopyMsg" type="button">Copy message + link</button></div></div><div id="pList"></div></div>
       <div class="formula" id="formula">
         <h3>Estimated formula (internal)</h3>
         <p class="hint">For Respawn Reward links. Players never see this. 1 user = 1 play (₱200 deposit). No wild round in Power-Up Cards.</p>
@@ -1352,12 +1353,49 @@ if(mode==="admin"){
     adminUI();
     amsg(LOOK.found?(LOOK.code?"Link ready. Copy it and send it to the player.":"Checked. Press New link."):"Not found.");
   }
+  const pEsc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  async function makeFreeLink(force){
+    if(!$("pAcct")||!$("pTg"))return;
+    const a=$("pAcct").value.trim(),tg=$("pTg").value.trim();
+    const pm=t=>{if($("pMsg"))$("pMsg").textContent=t||""};
+    if(!a||!tg){pm("Kailangan ang game username AT Telegram username.");return}
+    pm("Making the promo link\u2026");
+    const r=await api("/api/free-link",{method:"POST",body:JSON.stringify({account:a,tg:tg,force:!!force})});
+    if(r.status===401||r.status===403){ADM=null;try{sessionStorage.removeItem("gspot-adm-cg3")}catch(e){}
+      $("adminBody").hidden=true;$("adminLock").hidden=false;gmsg("Session expired. Unlock again.");return}
+    if(!r.ok){
+      if(r.j&&r.j.needForce&&!force){
+        if(confirm((r.j.msg||"")+"\n\nGawan pa rin ng FREE link si \""+a+"\" (UNVERIFIED)?")){makeFreeLink(true)}
+        else{pm("Hindi ginawa ang link.")}
+        return}
+      pm((r.j&&(r.j.msg||r.j.error))||"Error");return}
+    const link=location.origin+"/#"+r.j.code;
+    if($("pLink"))$("pLink").textContent=link;
+    if($("pLinkField"))$("pLinkField").hidden=false;
+    pm("Free link ready para kay "+(r.j.name||r.j.account)+" \u00b7 TG @"+r.j.tg
+       +(r.j.verified===false?" \u00b7 \u26a0\ufe0f UNVERIFIED account":""));
+    loadFreeLinks()}
+  function promoMsg(){return "\ud83c\udf81 FREE PLAY promo\nIsang LIBRENG laro para sa'yo \u2014 walang deposit at walang turnover na kailangan!\n\u2022 1 free play, siguradong may bonus\n\u2022 Valid ngayong araw lang\n\n\ud83d\udd17 Play here: "+($("pLink")?$("pLink").textContent:"")}
+  async function loadFreeLinks(){
+    if(!$("pList"))return;
+    const r=await api("/api/free-links");
+    if(!r.ok)return;
+    const rows=(r.j&&r.j.links)||[];
+    $("pList").innerHTML=rows.length?rows.map(l=>"<p class='hint'>@"+pEsc(l.tg||"?")+" \u00b7 <b>"+pEsc(l.account)+"</b>"+(l.verified===false?" \u00b7 \u26a0\ufe0f UNVERIFIED":"")+" \u00b7 "+(l.used?"PLAYED "+php(l.amount)+" ("+pEsc(l.usedAt)+")":"not yet played \u00b7 made "+pEsc(l.madeAt))+"</p>").join(""):""}
   function wire(){
     if($("code")){
       $("code").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lookup(false)}});
       $("code").addEventListener("input",()=>{LOOK=null;cfg.code="juan123";adminUI()});
     }
     if($("newLink"))$("newLink").onclick=()=>lookup(true);
+    if($("pMakeBtn"))$("pMakeBtn").onclick=()=>makeFreeLink(false);
+    if($("pTg"))$("pTg").addEventListener("keydown",e=>{if(e.key==="Enter")makeFreeLink(false)});
+    if($("pAcct"))$("pAcct").addEventListener("keydown",e=>{if(e.key==="Enter")makeFreeLink(false)});
+    if($("pCopyLink"))$("pCopyLink").onclick=()=>copyText($("pLink").textContent,$("pCopyLink"));
+    if($("pCopyMsg"))$("pCopyMsg").onclick=()=>{
+      if(!$("pLink").textContent){if($("pMsg"))$("pMsg").textContent="Make a free link first.";return}
+      copyText(promoMsg(),$("pCopyMsg"))};
+    loadFreeLinks();
     if($("copyLink"))$("copyLink").onclick=()=>copyText(playerLink(),$("copyLink"));
     if($("copyMsg"))$("copyMsg").onclick=()=>{
       if(!canLink()){amsg("Check a qualifying player first.");return}

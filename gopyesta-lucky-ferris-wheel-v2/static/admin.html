@@ -99,6 +99,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;white-space:no
       <p class="hintp" id="aMsg"></p>
       <div class="offerbox" id="capBox"><strong>Daily budget</strong><p id="capText">…</p><div class="btnrow"><div class="money" style="flex:1;min-width:0"><span>₱</span><input class="inp" id="capInput" type="number" min="0" step="100" inputmode="numeric" placeholder="bagong budget ngayong araw"></div><button class="btn small ghost" id="capBtn" type="button">Dagdag budget</button></div><p class="hintp" id="capMsg"></p></div>
       <div class="offerbox" id="stopBox" style="border-color:var(--bad)"><strong>Emergency stop</strong><p id="stopText">…</p><div class="btnrow"><button class="btn small danger" id="stopBtn" type="button">STOP ALL</button></div><p class="hintp" id="stopMsg">Haharangin agad ang lahat ng bagong link, pick, at race, lahat ng player, hanggang i-resume.</p></div>
+      <div class="offerbox" id="promoBox"><strong>Promo free link</strong><p class="hintp">Para sa giveaway: site players lang, <b>ISANG libreng laro</b>, walang deposit o turnover na kailangan. Mamamatay ang link sa hatinggabi; ang panalo ay kasama pa rin sa daily budget.</p><div class="btnrow"><input class="inp" id="pAcct" type="text" autocomplete="off" spellcheck="false" placeholder="game username / user ID" style="flex:1;min-width:0"><input class="inp" id="pTg" type="text" autocomplete="off" spellcheck="false" placeholder="@telegram" style="flex:1;min-width:0"><button class="btn small" id="pMakeBtn" type="button">Gumawa ng free link</button></div><p class="hintp" id="pMsg"></p><div class="field" id="pLinkField" hidden><span>Promo link</span><div class="linkrow"><code id="pLink"></code></div><div class="btnrow"><button class="btn small" id="pCopyLink" type="button">Copy link</button><button class="btn small" id="pCopyMsg" type="button">Copy message + link</button></div></div><div id="pList"></div></div>
       <div class="offerbox" id="linksTodayBox"><div class="btnrow" style="justify-content:space-between"><strong>Mga link ngayong araw</strong><button class="btn small ghost" id="linksRefreshBtn" type="button">I-refresh</button></div><div id="linksTodayList"><p class="hintp">Naglo-load…</p></div></div>
     </div>
   </section>
@@ -522,7 +523,23 @@ if(mode==="admin"){
     if(!r.ok){$("aMsg").textContent=r.j.msg||r.j.error||"Error";return}
     look=Object.assign({found:true},r.j);renderLookup();$("aMsg").textContent=on?"Naka-enable na ang race. Puwede nang mag-race ang player.":"Inalis ang override."};
   async function setCap(){const v=parseInt($("capInput").value,10);if(!(v>=0)){$("capMsg").textContent="Ilagay ang bagong budget (whole number).";return}if(!confirm("Gawing "+peso(v)+" ang daily budget ngayong araw?"))return;const r=await api("/api/cap",{method:"POST",body:JSON.stringify({dailyCap:v})});$("capMsg").textContent=r.ok?"Na-update ang budget ngayong araw.":(r.j.msg||r.j.error||"Error");if(r.ok){capState=r.j;renderCap();$("capInput").value="";if(look&&look.found)doLookup()}}
-  function unlockAdmin(){
+  async function makeFreeLink(force){const a=$("pAcct").value.trim(),tg=$("pTg").value.trim();
+  if(!a||!tg){$("pMsg").textContent="Kailangan ang game username AT Telegram username.";return}
+  $("pMsg").textContent="Ginagawa ang promo link\u2026";
+  const r=await api("/api/free-link",{method:"POST",body:JSON.stringify({account:a,tg:tg,force:!!force})});
+  if(!r.ok){
+    if(r.j.needForce&&!force){
+      if(confirm(r.j.msg+"\n\nGawan pa rin ng FREE link si \""+a+"\" (UNVERIFIED)?")){makeFreeLink(true)}
+      else{$("pMsg").textContent="Hindi ginawa ang link."}
+      return}
+    $("pMsg").textContent=r.j.msg||r.j.error||"Error";return}
+  $("pLink").textContent=location.origin+"/#"+r.j.code;$("pLinkField").hidden=false;
+  $("pMsg").textContent="Free link ready para kay "+(r.j.name||r.j.account)+" \u00b7 TG @"+r.j.tg+(r.j.verified===false?" \u00b7 \u26a0\ufe0f UNVERIFIED account":"");
+  loadFreeLinks()}
+function promoMsg(){return "\ud83c\udf81 FREE PLAY \u2014 GoPyesta promo\nIsang LIBRENG laro para sa'yo \u2014 walang deposit at walang turnover na kailangan!\n\u2022 1 free play, siguradong may bonus\n\u2022 Valid ngayong araw lang\n\n\ud83d\udd17 Play here: "+$("pLink").textContent}
+async function loadFreeLinks(){const r=await api("/api/free-links");if(!r.ok)return;const rows=r.j.links||[];
+  $("pList").innerHTML=rows.length?rows.map(l=>"<p class='hintp'>@"+esc(l.tg||"?")+" \u00b7 <b>"+esc(l.account)+"</b>"+(l.verified===false?" \u00b7 \u26a0\ufe0f UNVERIFIED":"")+" \u00b7 "+(l.used?"PLAYED "+peso(l.amount)+" ("+esc(l.usedAt)+")":"hindi pa nagamit \u00b7 ginawa "+esc(l.madeAt))+"</p>").join(""):""}
+function unlockAdmin(){
     $("adminGate").hidden=true;$("adminBody").hidden=false;
     $("lookupBtn").onclick=doLookup;$("acct").addEventListener("keydown",e=>{if(e.key==="Enter")doLookup()});
     $("makeLink").onclick=()=>makeLink(false);
@@ -532,7 +549,12 @@ if(mode==="admin"){
     $("linksRefreshBtn").onclick=loadLinksToday;
     $("copyLink").onclick=()=>copyText(playerLink(),$("copyLink"));
     $("copyMsg").onclick=()=>{if(!playerLink()){$("aMsg").textContent="Gumawa muna ng link.";return}copyText(BRAND.script()+"\n\n🔗 Play here: "+playerLink(),$("copyMsg"))};
-    renderLookup();loadCap();loadLinksToday();
+    $("pMakeBtn").onclick=()=>makeFreeLink(false);
+    $("pTg").addEventListener("keydown",e=>{if(e.key==="Enter")makeFreeLink(false)});
+    $("pAcct").addEventListener("keydown",e=>{if(e.key==="Enter")makeFreeLink(false)});
+    $("pCopyLink").onclick=()=>copyText($("pLink").textContent,$("pCopyLink"));
+    $("pCopyMsg").onclick=()=>{if(!$("pLink").textContent){$("pMsg").textContent="Gumawa muna ng free link.";return}copyText(promoMsg(),$("pCopyMsg"))};
+    renderLookup();loadCap();loadLinksToday();loadFreeLinks();
   }
   if(adminToken){unlockAdmin()}
   else{

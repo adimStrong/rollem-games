@@ -138,6 +138,12 @@ def db(autocommit=True):
 
 def init_db():
     with db() as conn, conn.cursor() as cur:
+        # Every gunicorn worker imports this module, so every worker runs init_db(). An
+        # ALTER TABLE with real work to do takes AccessExclusiveLock, and two workers racing the
+        # same relation DEADLOCK -- the worker fails to boot and gunicorn shuts the master down.
+        # Serialise the migration: the loser waits, then finds the IF NOT EXISTS clauses already
+        # satisfied. The session lock is released when `with db()` closes the connection.
+        cur.execute("SELECT pg_advisory_lock(%s)", (_INIT_LOCK,))
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS cg_sessions (
@@ -204,6 +210,15 @@ def init_db():
             """
         )
         cur.execute("INSERT INTO fw_kill_switch (id, stopped) VALUES (1, FALSE) ON CONFLICT (id) DO NOTHING")
+        # promo free links (ported from rollem/tamasa): site player + TG username, ONE round, no
+        # deposit/turnover gate, same-day expiry. Free rounds count against the daily cap but never
+        # advance or claim milestones. Forced (unverified) links carry a synthetic negative user_id --
+        # a 48-bit value, so these two columns MUST be widened from INTEGER or the insert overflows.
+        cur.execute("ALTER TABLE cg_sessions ALTER COLUMN user_id TYPE BIGINT")
+        cur.execute("ALTER TABLE fw_spins ALTER COLUMN user_id TYPE BIGINT")
+        cur.execute("ALTER TABLE cg_sessions ADD COLUMN IF NOT EXISTS free BOOLEAN NOT NULL DEFAULT FALSE")
+        cur.execute("ALTER TABLE cg_sessions ADD COLUMN IF NOT EXISTS tg TEXT NOT NULL DEFAULT ''")
+        cur.execute("ALTER TABLE fw_spins ADD COLUMN IF NOT EXISTS free BOOLEAN NOT NULL DEFAULT FALSE")
 
 
 def clean_code(s: str) -> str:
@@ -227,13 +242,14 @@ MILESTONES = sorted(([int(n), int(a)] for n, a in json.loads(os.environ.get("MIL
 MAX_WIN = int(float(os.environ.get("MAX_WIN", "300")))   # JD: "no win above 300" — hard ceiling on any spin
 assert all(a <= MAX_WIN for _, a in MILESTONES), "a MILESTONES amount is above MAX_WIN"
 _MS_LOCK = int(hashlib.sha256(("fw2-milestone:" + os.environ.get("BRAND", "gopyesta")).encode()).hexdigest()[:15], 16)
+_INIT_LOCK = int(hashlib.sha256(("fw2-init:" + os.environ.get("BRAND", "")).encode()).hexdigest()[:15], 16)
 
 
 def milestone_prize(cur) -> int:
     if not MILESTONES:
         return 0
     cur.execute("SELECT pg_advisory_xact_lock(%s)", (_MS_LOCK,))
-    cur.execute("SELECT COUNT(*) AS n FROM fw_spins WHERE status='paid'")
+    cur.execute("SELECT COUNT(*) AS n FROM fw_spins WHERE status='paid' AND NOT free")
     row = cur.fetchone()
     n = int((row["n"] if isinstance(row, dict) else row[0]) or 0) + 1
     for every, amt in MILESTONES:
@@ -306,7 +322,9 @@ def slot_bets_from(cur, user_id: int, date_from: str):
 
 
 def spins_for(cur, user_id: int, date: str):
-    cur.execute("SELECT * FROM fw_spins WHERE user_id=%s AND biz_date=%s ORDER BY round_no", (user_id, date))
+    # regular rounds only -- a promo free round never consumes (or counts toward) the funded ladder
+    cur.execute("SELECT * FROM fw_spins WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY round_no",
+                (user_id, date))
     return [dict(r) for r in cur.fetchall()]
 
 
@@ -314,7 +332,8 @@ def links_issued_today(cur, user_id: int, date: str) -> int:
     """How many times a link/code was generated for this player today -- distinct from
     roundsUsed (each spin), since the auto-fresh-link behavior issues a new code once the
     existing one's round has been spun, even before the next round is created/won."""
-    cur.execute("SELECT COUNT(*) AS n FROM cg_sessions WHERE user_id=%s AND biz_date=%s", (user_id, date))
+    cur.execute("SELECT COUNT(*) AS n FROM cg_sessions WHERE user_id=%s AND biz_date=%s AND NOT free",
+                (user_id, date))
     return int(cur.fetchone()["n"])
 
 
@@ -351,6 +370,7 @@ def pub_spin(r):
             "need": int(r["need"]), "status": r["status"], "amount": float(r["amount"] or 0), "seen": int(r["seen"] or 0),
             "dep": float(r["dep"] or 0), "slot": float(r["slot"] or 0),
             "spun_at": datetime.fromtimestamp(r["spun_at"] / 1000, TZ).strftime("%Y-%m-%d %H:%M") if r.get("spun_at") else None,
+            "free": bool(r.get("free")),
             "cleared": bool(r.get("cleared_at"))}
 
 
@@ -534,7 +554,7 @@ def lookup():
             return jsonify({"found": False, "account": account, **cap_info(cur, date)})
         s = summary(cur, user, date)
         cur.execute(
-            "SELECT code FROM cg_sessions WHERE user_id=%s AND biz_date=%s ORDER BY created_at DESC LIMIT 1",
+            "SELECT code FROM cg_sessions WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY created_at DESC LIMIT 1",
             (user["user_id"], date),
         )
         row = cur.fetchone()
@@ -570,7 +590,7 @@ def make_link():
         code = None
         if not fresh:
             cur.execute(
-                "SELECT code FROM cg_sessions WHERE user_id=%s AND biz_date=%s ORDER BY created_at DESC LIMIT 1",
+                "SELECT code FROM cg_sessions WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY created_at DESC LIMIT 1",
                 (user["user_id"], date),
             )
             row = cur.fetchone()
@@ -591,6 +611,90 @@ def make_link():
     s["found"] = True
     s["code"] = code
     return jsonify(s)
+
+
+@app.route("/api/free-link", methods=["POST"])
+def make_free_link():
+    """Promo free link: site player + TG username -> ONE free round today, no deposit or turnover.
+    Each call makes a NEW link; the win still comes off the daily budget. Unknown accounts need
+    force=true (admin-confirmed) and are marked unverified."""
+    if not require_admin():
+        return jsonify({"error": "forbidden"}), 403
+    payload = request.get_json(force=True, silent=True) or {}
+    account = (payload.get("account") or "").strip()
+    tg = (payload.get("tg") or "").strip().lstrip("@")[:64]
+    force = bool(payload.get("force"))
+    if not account:
+        return jsonify({"error": "account required", "msg": "Ilagay ang game username ng player."}), 400
+    if not tg:
+        return jsonify({"error": "tg required", "msg": "Ilagay ang Telegram username ng player."}), 400
+    date = today()
+    with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+        stopped, stop_note = kill_switch_status(cur)
+        if stopped:
+            return jsonify({"error": "stopped", "msg": "Naka-pause ang race ngayon" + (f" ({stop_note})" if stop_note else "") + " — hindi makakagawa ng promo link."}), 409
+        try:
+            user = find_user(cur, account)
+            lookup_down = False
+        except Exception:  # noqa: BLE001 — the platform tables may be mid-sync
+            user = None
+            lookup_down = True
+        if not user and not force:
+            msg = ("Hindi ma-check ang player — mukhang down ang database/sync. " if lookup_down
+                   else "Hindi makita ang player na iyan sa database — baka bagong register o hindi pa naka-sync. ")
+            return jsonify({"error": "account not found", "needForce": True,
+                            "msg": msg + "Pwede mo itong i-FORCE kung sigurado kang totoo ang account."}), 404
+        if not user:
+            uid = -int(hashlib.sha256(account.lower().encode()).hexdigest()[:12], 16)
+            user = {"user_id": uid, "account": account, "real_name": ""}
+        ci = cap_info(cur, date)
+        if ci["capped"]:
+            return jsonify({"error": "cap", "msg": "Naabot na ang daily budget — hindi makakagawa ng promo link.", **ci}), 409
+        code = None
+        for _ in range(4):
+            attempt = clean_code(user["account"]) + "-f" + secrets.token_hex(2)
+            try:
+                cur.execute("INSERT INTO cg_sessions (code, user_id, account, name, biz_date, created_at, free, tg) "
+                            "VALUES (%s,%s,%s,%s,%s,%s,TRUE,%s)",
+                            (attempt, user["user_id"], user["account"], user["real_name"] or "", date, ms(), tg))
+                code = attempt
+                break
+            except psycopg2.IntegrityError:
+                continue
+        if not code:
+            return jsonify({"error": "retry", "msg": "Subukan ulit."}), 500
+    return jsonify({"ok": True, "code": code, "account": user["account"],
+                    "name": user["real_name"] or user["account"], "tg": tg,
+                    "verified": user["user_id"] > 0, **ci})
+
+
+@app.route("/api/free-links", methods=["GET"])
+def free_links():
+    """Today's (or [from,to]) promo free links with their used/unused state, newest first."""
+    if not require_admin_or_share_token():
+        return jsonify({"error": "forbidden"}), 403
+    t = today()
+    date_from = request.args.get("from") or t
+    date_to = request.args.get("to") or t
+    if not _valid_iso_date(date_from):
+        date_from = t
+    if not _valid_iso_date(date_to):
+        date_to = t
+    with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+        cur.execute("SELECT s.code, s.account, s.name, s.tg, s.created_at, s.biz_date, s.user_id, "
+                    "p.amount, p.spun_at "
+                    "FROM cg_sessions s LEFT JOIN fw_spins p ON p.code = s.code AND p.status = 'paid' "
+                    "WHERE s.free AND s.biz_date BETWEEN %s AND %s ORDER BY s.created_at DESC LIMIT 500",
+                    (date_from, date_to))
+        rows = cur.fetchall()
+    links = [{"code": r["code"], "account": r["account"], "name": r["name"] or r["account"], "tg": r["tg"] or "",
+              "day": r["biz_date"], "used": r["amount"] is not None, "verified": int(r["user_id"]) > 0,
+              "amount": float(r["amount"] or 0),
+              "game": GAME_NAME if r["amount"] is not None else "",
+              "madeAt": datetime.fromtimestamp(r["created_at"] / 1000, TZ).strftime("%H:%M"),
+              "usedAt": datetime.fromtimestamp(r["spun_at"] / 1000, TZ).strftime("%H:%M") if r.get("spun_at") else ""}
+             for r in rows]
+    return jsonify({"from": date_from, "to": date_to, "links": links})
 
 
 @app.route("/api/cap", methods=["GET", "POST"])
@@ -647,7 +751,7 @@ def links_today():
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
         cur.execute(
             "SELECT user_id, account, MAX(name) AS name, MAX(created_at) AS last_link_at "
-            "FROM cg_sessions WHERE biz_date BETWEEN %s AND %s GROUP BY user_id, account", (date_from, date_to))
+            "FROM cg_sessions WHERE biz_date BETWEEN %s AND %s AND NOT free GROUP BY user_id, account", (date_from, date_to))
         players = {r["user_id"]: dict(r) for r in cur.fetchall()}
         # In-game ID shown next to the username -- same "GP"+referral_code format find_user()
         # accepts for lookup, so staff can search by whichever one they were given.
@@ -663,7 +767,7 @@ def links_today():
         cur.execute(
             "SELECT user_id, COUNT(DISTINCT code) AS links, COUNT(*) AS rounds, "
             "COALESCE(SUM(amount) FILTER (WHERE status='paid'),0) AS won "
-            "FROM fw_spins WHERE biz_date BETWEEN %s AND %s GROUP BY user_id", (date_from, date_to))
+            "FROM fw_spins WHERE biz_date BETWEEN %s AND %s AND NOT free GROUP BY user_id", (date_from, date_to))
         for r in cur.fetchall():
             if r["user_id"] in players:
                 players[r["user_id"]]["links"] = int(r["links"])
@@ -725,7 +829,7 @@ def enable_spin():
         cur.execute("UPDATE fw_spins SET bet_override=%s, bet_override_note=%s WHERE id=%s AND status='open'",
                     (ms() if enable else None, note if enable else None, cur_row["id"]))
         s = summary(cur, user, date)
-        cur.execute("SELECT code FROM cg_sessions WHERE user_id=%s AND biz_date=%s ORDER BY created_at DESC LIMIT 1",
+        cur.execute("SELECT code FROM cg_sessions WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY created_at DESC LIMIT 1",
                     (user["user_id"], date))
         row = cur.fetchone()
     s["found"] = True
@@ -773,6 +877,35 @@ def _pub(s):
 
 def _session_state(cur, sess):
     date = today()
+    if sess.get("free"):
+        # Promo link: a self-contained ONE-round state tied to THIS code. Reads nothing from the
+        # platform tables, so a promo link keeps working when the deposit/bet sync is down or the
+        # player is a brand-new register (a forced link has a negative synthetic user_id that the
+        # platform tables know nothing about).
+        cur.execute("SELECT * FROM fw_spins WHERE code=%s ORDER BY round_no", (sess["code"],))
+        rows = [dict(r) for r in cur.fetchall()]
+        cur_row = rows[-1] if rows else None
+        ci = cap_info(cur, date)
+        t = now()
+        play_open = PLAY_FROM <= hm_of(t) <= PLAY_UNTIL
+        expired = sess["biz_date"] != date
+        paid = sum(float(r["amount"] or 0) for r in rows if r["status"] == "paid")
+        s = {"account": sess["account"], "name": sess["name"] or sess["account"], "date": date,
+             "deposits": [], "dep": 0, "slot": 0, "slotToday": 0, "other": 0, "syncedAt": None,
+             "cur": pub_spin(cur_row) if cur_row else None,
+             "roundsUsed": len(rows), "linksIssued": 1,
+             "canPick": not rows and not expired and play_open,
+             "playsTotal": 1, "entryMode": "free", "needAmt": 0, "depOk": True, "betOk": True,
+             "betOverride": False, "betOverrideNote": "",
+             "ready": bool(cur_row) and cur_row["status"] == "open" and play_open and not expired,
+             "missing": [], "wager": {"bonus": 0, "need": 0, "done": 0, "cleared": paid},
+             "hist": [pub_spin(r) for r in rows], "week": [], **ci,
+             "windowOpen": False, "playOpen": play_open,
+             "serverTime": t.strftime("%Y-%m-%d %H:%M")}
+        out = {"exists": True, "code": sess["code"], "name": sess["name"] or sess["account"],
+               "account": sess["account"], "expired": expired, "free": True,
+               "tg": sess.get("tg") or "", "config": CONFIG, **_pub(s)}
+        return out, s
     user = {"user_id": sess["user_id"], "account": sess["account"], "real_name": sess["name"]}
     s = summary(cur, user, date)
     out = {"exists": True, "code": sess["code"], "name": sess["name"] or sess["account"], "account": sess["account"],
@@ -822,6 +955,32 @@ def pick(code):
         if stopped:
             conn.rollback()
             return jsonify({"error": "stopped", "msg": "Naka-pause ang race ngayon" + (f" ({stop_note})" if stop_note else "") + "."}), 409
+        if sess.get("free"):
+            # promo free link: ONE round, no deposit/turnover gate. round_no >= 100 keeps it clear of
+            # the deposit-funded 1..ROUNDS_PER_DAY ladder.
+            if not (PLAY_FROM <= hm_of(now()) <= PLAY_UNTIL):
+                conn.rollback()
+                return jsonify({"error": "closed", "msg": "Sarado na ang laro para ngayong araw."}), 409
+            cur.execute("SELECT id, status FROM fw_spins WHERE code=%s ORDER BY round_no", (code,))
+            ex = [dict(r) for r in cur.fetchall()]
+            if ex and ex[-1]["status"] == "open":
+                cur.execute("UPDATE fw_spins SET cabin=%s, tier=0, need=0 WHERE id=%s", (cabin, ex[-1]["id"]))
+            elif ex:
+                conn.rollback()
+                return jsonify({"error": "done",
+                                "msg": "Nagamit na ang promo link na ito — isang laro lang bawat link. Salamat!"}), 409
+            else:
+                cur.execute("SELECT COALESCE(MAX(round_no),99)+1 AS n FROM fw_spins "
+                            "WHERE user_id=%s AND biz_date=%s AND round_no>=100", (sess["user_id"], date))
+                rn = int(cur.fetchone()["n"])
+                cur.execute(
+                    "INSERT INTO fw_spins (code, user_id, account, biz_date, round_no, cabin, tier, need, status, created_at, free) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,0,0,'open',%s,TRUE)",
+                    (code, sess["user_id"], sess["account"], date, rn, cabin, ms()),
+                )
+            out, _ = _session_state(cur, sess)
+            conn.commit()
+            return jsonify(out)
         rows = spins_for(cur, sess["user_id"], date)
         cur_row = rows[-1] if rows else None
         user = {"user_id": sess["user_id"], "account": sess["account"], "real_name": sess["name"]}
@@ -907,6 +1066,23 @@ def spin(code):
         if s["capUsed"] + amount > s["dailyCap"]:
             conn.rollback()
             return jsonify({"error": "cap", "msg": "Naabot na ang daily bonus budget. Subukan ulit bukas.", **out}), 409
+        if sess.get("free"):
+            # promo round: pre-cleared, so a comped win never enters the turnover-clearing queue
+            # (wager() only looks at paid rounds with no cleared_at).
+            t_free = ms()
+            cur.execute(
+                "UPDATE fw_spins SET status='paid', amount=%s, dep=0, slot=0, slot_base=0, spun_at=%s, "
+                "cleared_at=%s, code=%s WHERE id=%s AND status='open'",
+                (amount, t_free, t_free, code, c["id"]),
+            )
+            if cur.rowcount != 1:
+                conn.rollback()
+                return jsonify({"error": "race", "msg": "Subukan ulit."}), 409
+            out, s = _session_state(cur, sess)
+            conn.commit()
+            post_ledger({"brand": BRAND, "game": GAME_NAME, "name": sess["account"], "code": code,
+                         "amount": amount, "link": request.headers.get("Referer", ""), "promo": True})
+            return jsonify({"ok": True, "spun": True, **out})
         cur.execute(
             "UPDATE fw_spins SET status='paid', amount=%s, dep=%s, slot=%s, slot_base=%s, spun_at=%s, code=%s "
             "WHERE id=%s AND status='open'",
@@ -922,7 +1098,8 @@ def spin(code):
     finally:
         conn.close()
     post_ledger({"brand": BRAND, "game": GAME_NAME, "name": sess["account"], "code": code,
-                 "amount": amount, "link": request.headers.get("Referer", "")})
+                 "amount": amount, "link": request.headers.get("Referer", ""),
+                 "promo": bool(sess.get("free"))})
     return jsonify({"ok": True, "spun": True, **out})
 
 
@@ -939,6 +1116,151 @@ def seen(code):
 
 
 # ---------------------------------------------------------------- static
+FREE_LINK_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Promo free link &middot; __GAME__</title>
+<style>
+ :root{color-scheme:dark}*{box-sizing:border-box}
+ body{margin:0;min-height:100vh;background:#0d1016;color:#e8eaf0;
+      font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;padding:24px 16px}
+ .wrap{max-width:46rem;margin:0 auto;display:grid;gap:18px}
+ h1{margin:0;font-size:1.3rem;letter-spacing:-.01em}
+ .sub{margin:.25rem 0 0;opacity:.55;font-size:.85rem}
+ .card{background:#151a23;border:1px solid #232a36;border-radius:14px;padding:18px}
+ label{display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;
+       opacity:.6;margin-bottom:6px}
+ input{width:100%;padding:11px 12px;border-radius:9px;border:1px solid #2c3442;
+       background:#0f131a;color:inherit;font:inherit}
+ input:focus{outline:2px solid #3c6df0;outline-offset:1px}
+ .g2{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+ .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+ button{padding:11px 16px;border-radius:9px;border:0;background:#3c6df0;color:#fff;
+        font:inherit;font-weight:600;cursor:pointer}
+ button.ghost{background:#222a37;color:#cfd5e2}
+ button.warn{background:#8a5a12;color:#ffe9c4}
+ button:disabled{opacity:.45;cursor:not-allowed}
+ .msg{margin:12px 0 0;font-size:.9rem;min-height:1.2em}
+ .ok{color:#56d08a}.bad{color:#ff7a7a}.warnt{color:#f0c23c}
+ .box{margin-top:14px;padding:12px;border-radius:10px;background:#0f131a;border:1px solid #232a36;font-size:.9rem}
+ code{word-break:break-all}
+ .hide{display:none}
+ .row{padding:7px 0;border-bottom:1px solid #202735;font-size:.86rem}
+ .foot{opacity:.45;font-size:.8rem;text-align:center}
+</style></head><body><div class="wrap">
+<div><h1>Promo free link &mdash; __GAME__</h1>
+<p class="sub">__BRAND__ &middot; one free play per link, no deposit and no turnover. The win still
+comes off today's budget, and the emergency stop still applies.</p></div>
+
+<div class="card" id="lock">
+ <label for="pw">Admin password</label>
+ <input id="pw" type="password" autocomplete="off">
+ <div class="btnrow"><button id="go">Unlock</button></div>
+ <p class="msg bad" id="lockMsg"></p>
+</div>
+
+<div class="card hide" id="main">
+ <div class="g2">
+  <div><label for="acct">Game username</label><input id="acct" autocomplete="off" spellcheck="false"></div>
+  <div><label for="tg">Telegram username</label><input id="tg" autocomplete="off" spellcheck="false" placeholder="@name"></div>
+ </div>
+ <div class="btnrow">
+  <button class="ghost" id="check">Check player</button>
+  <button id="make">Make free link</button>
+  <button class="warn hide" id="force">Force anyway (unverified)</button>
+ </div>
+ <p class="msg" id="msg"></p>
+ <div class="box hide" id="out"></div>
+</div>
+
+<div class="card hide" id="listCard"><label>Free links today</label><div id="list"></div></div>
+<p class="foot">Every promo link is logged with the account and the Telegram username.</p>
+</div><script>
+const $=i=>document.getElementById(i);
+let TOK=null;
+try{TOK=sessionStorage.getItem("fl-__BRAND__")}catch(e){}
+const api=async(u,o)=>{o=o||{};o.headers=Object.assign({"Content-Type":"application/json"},
+  o.headers||{},TOK?{"X-Admin-Token":TOK}:{});
+  const r=await fetch(u,o);let j=null;try{j=await r.json()}catch(e){}
+  return{ok:r.ok,status:r.status,j:j||{}}};
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function show(){$("lock").classList.add("hide");$("main").classList.remove("hide");
+  $("listCard").classList.remove("hide");load()}
+function expired(){TOK=null;try{sessionStorage.removeItem("fl-__BRAND__")}catch(e){}
+  $("main").classList.add("hide");$("listCard").classList.add("hide");
+  $("lock").classList.remove("hide");$("lockMsg").textContent="Session expired. Unlock again."}
+$("go").onclick=async()=>{const p=$("pw").value;
+  if(!p){$("lockMsg").textContent="Enter the password.";return}
+  const r=await api("/api/admin-login",{method:"POST",body:JSON.stringify({password:p})});
+  if(!(r.ok&&r.j.token)){$("lockMsg").textContent="Wrong password.";return}
+  TOK=r.j.token;try{sessionStorage.setItem("fl-__BRAND__",TOK)}catch(e){}
+  $("lockMsg").textContent="";show()};
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("check").onclick=async()=>{
+  const a=$("acct").value.trim();
+  if(!a){$("msg").className="msg";$("msg").textContent="Type the game username first.";return}
+  $("msg").className="msg";$("msg").textContent="Checking\u2026";
+  const r=await api("/api/lookup?account="+encodeURIComponent(a));
+  if(r.status===401||r.status===403)return expired();
+  if(r.j.found){$("msg").className="msg ok";
+    $("msg").textContent="Found: "+(r.j.name||r.j.account)+" \u00b7 account "+r.j.account
+      +(r.j.capped?" \u2014 but the daily budget is used up":"")
+      +(r.j.stopped?" \u2014 but the game is stopped":"")}
+  else{$("msg").className="msg bad";
+    $("msg").textContent="Not found in the database. You can still Force it if you are sure."}};
+async function make(force){
+  const a=$("acct").value.trim(),tg=$("tg").value.trim();
+  if(!a||!tg){$("msg").className="msg bad";
+    $("msg").textContent="Both the game username AND the Telegram username are required.";return}
+  $("make").disabled=true;$("msg").className="msg";$("msg").textContent="Making the promo link\u2026";
+  const r=await api("/api/free-link",{method:"POST",
+    body:JSON.stringify({account:a,tg:tg,force:!!force})});
+  $("make").disabled=false;
+  if(r.status===401||r.status===403)return expired();
+  if(!r.ok){
+    $("msg").className="msg bad";$("msg").textContent=r.j.msg||r.j.error||"Could not make the link.";
+    if(r.j.needForce)$("force").classList.remove("hide");
+    return}
+  $("force").classList.add("hide");
+  const link=location.origin+"/#"+r.j.code;
+  $("msg").className="msg ok";
+  $("msg").textContent="Link ready for "+(r.j.name||r.j.account)+" \u00b7 TG @"+r.j.tg
+    +(r.j.verified===false?" \u00b7 UNVERIFIED account":"");
+  const o=$("out");o.classList.remove("hide");
+  o.innerHTML="<b>Player link</b><br><code id='lk'>"+esc(link)+"</code>"
+    +"<div class='btnrow'><button class='ghost' id='cp'>Copy link</button>"
+    +"<button class='ghost' id='cpm'>Copy message</button></div>";
+  const m="\ud83c\udf81 FREE PLAY \u2014 __BRAND__ promo\nIsang LIBRENG __GAME__ para sa'yo "
+    +"\u2014 walang deposit, walang turnover.\n\nPlay here: "+link;
+  $("cp").onclick=()=>navigator.clipboard.writeText(link).then(()=>$("cp").textContent="Copied");
+  $("cpm").onclick=()=>navigator.clipboard.writeText(m).then(()=>$("cpm").textContent="Copied");
+  load()}
+$("make").onclick=()=>make(false);
+$("force").onclick=()=>make(true);
+$("tg").addEventListener("keydown",e=>{if(e.key==="Enter")make(false)});
+$("acct").addEventListener("input",()=>{$("force").classList.add("hide")});
+async function load(){
+  const r=await api("/api/free-links");
+  if(!r.ok){$("list").textContent="\u2014";return}
+  const rows=r.j.links||[];
+  if(!rows.length){$("list").innerHTML="<p class='sub'>None yet today.</p>";return}
+  $("list").innerHTML=rows.map(l=>"<div class='row'>@"+esc(l.tg||"?")+" \u00b7 <b>"+esc(l.account)+"</b>"
+    +(l.verified===false?" \u00b7 <span class='warnt'>UNVERIFIED</span>":"")
+    +" \u00b7 "+(l.used?"<span class='ok'>used "+l.usedAt+" \u00b7 \u20b1"+l.amount+"</span>"
+    :"<span class='sub'>unused</span>")+" \u00b7 made "+esc(l.madeAt)+"</div>").join("")}
+if(TOK)show();
+</script></body></html>"""
+
+@app.route("/free-link")
+def free_link_page():
+    """Uniform admin page for promo free links -- same page the other games serve, so there is one
+    implementation to maintain. Lives here rather than in the bespoke admin.html."""
+    html = FREE_LINK_PAGE.replace("__GAME__", GAME_NAME).replace("__BRAND__", BRAND.upper())
+    resp = app.make_response(html)
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
+
+
 @app.route("/")
 def index():
     resp = send_from_directory(STATIC_DIR, "index.html", max_age=0)
