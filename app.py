@@ -630,7 +630,12 @@ def _tg_data(date):
                     + " AND ".join(clauses), params)
         rows = [{**r, "status": _status_of(r)} for r in cur.fetchall()]
     brands = VALID_BRANDS - {"cow"}   # COW88 has no community game
-    return tg_report.collect(date, _game_reports(), rows, brands, BRAND_LABELS)
+    urls = _game_reports()
+    try:   # data-only game report URLs (no redirect of the ledger link): saliplay, so Risk keeps its Credited page
+        urls.update({k: v for k, v in json.loads(os.environ.get("GAME_DATA_URLS") or "{}").items() if str(v).startswith("https://")})
+    except ValueError:
+        pass
+    return tg_report.collect(date, urls, rows, brands, BRAND_LABELS)
 
 
 @app.route("/tg/<secret>", methods=["POST"])
@@ -668,6 +673,11 @@ def tg_preview(date):
     items = _tg_data(date)
     if request.args.get("text"):
         return jsonify({"text": tg_report.summary_text(date, items)})
+    one = [it for it in items if it["brand"] == request.args.get("brand")]
+    if one:
+        return Response(tg_report.build_xlsx(date, one, summary=False),
+                        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f'attachment; filename="{tg_report.fname(date, one[0])}"'})
     return Response(tg_report.build_xlsx(date, items),
                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="T+1 games report {date}.xlsx"'})
