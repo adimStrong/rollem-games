@@ -618,6 +618,64 @@ def report_links():
     return jsonify(links)
 
 
+# ---- T+1 games report to Telegram, 00:00 PH daily (2026-12-09, JD) -- see tg_report.py ----
+import tg_report  # noqa: E402
+
+
+def _tg_data(date):
+    clauses, params = [], []
+    date_range_clauses({"from": date, "to": date}, clauses, params)
+    with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+        cur.execute("SELECT brand, game, player_name, code, amount, claimed, done, revoked FROM wins WHERE "
+                    + " AND ".join(clauses), params)
+        rows = [{**r, "status": _status_of(r)} for r in cur.fetchall()]
+    brands = VALID_BRANDS - {"cow"}   # COW88 has no community game
+    return tg_report.collect(date, _game_reports(), rows, brands, BRAND_LABELS)
+
+
+@app.route("/tg/<secret>", methods=["POST"])
+def tg_webhook(secret):
+    if not tg_report.TG_TOKEN or not hmac.compare_digest(secret, tg_report.webhook_secret(SECRET_KEY)):
+        return "Not found", 404
+    try:
+        tg_report.handle_update(request.get_json(force=True, silent=True) or {}, _tg_data)
+    except Exception as e:
+        print("tg webhook error:", repr(e), flush=True)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/tg-setup", methods=["POST"])
+def tg_setup():
+    """Admin-only: point the bot's webhook at this service (the secret path never leaves the server)."""
+    if not require_admin():
+        return jsonify({"error": "forbidden"}), 403
+    if not tg_report.TG_TOKEN:
+        return jsonify({"error": "TG_BOT_TOKEN not set"}), 400
+    url = request.url_root.replace("http://", "https://").rstrip("/") + "/tg/" + tg_report.webhook_secret(SECRET_KEY)
+    r = tg_report.tg("setWebhook", {"url": url, "allowed_updates": ["message", "channel_post"]})
+    return jsonify({"ok": r.get("ok"), "description": r.get("description"), "chat_set": bool(tg_report.TG_CHAT)})
+
+
+@app.route("/api/tg-preview/<date>", methods=["GET"])
+def tg_preview(date):
+    """Admin-only: download the Excel the bot would send for <date> (to check before it goes out)."""
+    if not require_admin():
+        return jsonify({"error": "forbidden"}), 403
+    try:
+        datetime.strptime(date, "%Y-%m-%d")
+    except ValueError:
+        return jsonify({"error": "bad date"}), 400
+    items = _tg_data(date)
+    if request.args.get("text"):
+        return jsonify({"text": tg_report.summary_text(date, items)})
+    return Response(tg_report.build_xlsx(date, items),
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="T+1 games report {date}.xlsx"'})
+
+
+tg_report.start_scheduler(db, _tg_data, log=lambda m: print(m, flush=True))
+
+
 @app.route("/")
 def index():
     return send_from_directory(STATIC_DIR, "index.html")
