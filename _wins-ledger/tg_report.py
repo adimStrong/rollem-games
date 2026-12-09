@@ -137,7 +137,7 @@ def peso(v):
     return f"₱{v:,.2f}".replace(".00", "")
 
 
-def build_xlsx(date, items):
+def build_xlsx(date, items, summary=True):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -157,7 +157,7 @@ def build_xlsx(date, items):
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
 
     ws = wb.active
-    ws.title = "Summary"
+    ws.title = "Summary"   # dropped again below when summary=False
     ws["A1"] = f"Community games — T+1 report for {date}"
     ws["A1"].font = Font(name="Arial", bold=True, size=14)
     ws["A2"] = ("Players / links / plays / won / deposit / turnover come from each game's report page. "
@@ -219,6 +219,8 @@ def build_xlsx(date, items):
         for i, w in enumerate([18, 28, 12, 9, 13, 14, 13, 15], 1):
             s.column_dimensions[get_column_letter(i)].width = w
         s.freeze_panes = "A4"
+    if not summary:
+        wb.remove(wb["Summary"])
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -244,12 +246,32 @@ def summary_text(date, items):
     return "\n".join(lines)
 
 
+def fname(date, item):
+    safe = "".join(ch for ch in item["label"] if ch.isalnum() or ch in " -")
+    return f"{safe} T+1 report {date}.xlsx"
+
+
+def brand_caption(date, item):
+    t, led = _tot(item), item["ledger"]
+    lines = [f"<b>{item['label']}</b> · {item['game'] or 'game'} · {date}",
+             f"{t['played']} played · {t['plays']} plays · won {peso(t['won'])}"
+             + (f" · dep {peso(t['deposit'])} · turnover {peso(t['turnover'])}" if t["deposit"] is not None else ""),
+             f"Credited {led['credited']}/{led['wins']}"]
+    if item["error"]:
+        lines.append(f"⚠️ {item['error']} — ledger wins only")
+    return chr(10).join(lines)
+
+
 def send_report(date, chat, data_fn):
+    """Summary message, then one Excel per brand (2026-12-09 JD: '1 file each brand')."""
     items = data_fn(date)
-    blob = build_xlsx(date, items)
-    tg("sendDocument", {"chat_id": chat, "caption": summary_text(date, items)[:1024], "parse_mode": "HTML"},
-       {"document": (f"T+1 games report {date}.xlsx", blob,
-                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")})
+    tg("sendMessage", {"chat_id": chat, "text": summary_text(date, items).replace(
+        "Full player list per game in the Excel file.", "Player list per brand in the files below."), "parse_mode": "HTML"})
+    for it in items:
+        tg("sendDocument", {"chat_id": chat, "caption": brand_caption(date, it)[:1024], "parse_mode": "HTML"},
+           {"document": (fname(date, it), build_xlsx(date, [it], summary=False),
+                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")})
+        time.sleep(1.2)
 
 
 def handle_update(upd, data_fn):
