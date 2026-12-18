@@ -8,11 +8,11 @@ Same architecture as gopyesta-lucky-ferris-wheel-v2/app.py (2026-10-25), general
     each play needs its own fresh 1× turnover — enforced server-side in /api/play, not just hinted.
   * the prize is drawn SERVER-SIDE (secrets) from a fixed ladder; the browser only animates the reveal
     (clams/pearls, light board) — a cosmetic "plan" it may store back for replay after a refresh.
-  * daily bonus budget shared by all players (cg_settings per day), admin-raisable; global STOP ALL.
+  * daily bonus budget shared by all players (gbb_settings per day), admin-raisable; global STOP ALL.
   * every win is POSTed to the shared wins-ledger (Risk pays out from its CSV export).
 
 Platform data access lives in platform_<PLATFORM>.py (PLATFORM=pots -> Gobetplay-schema Postgres of
-pots-retention; PLATFORM=tms -> tms-sync's tms_* tables). The game owns ONLY the cg_* tables below.
+pots-retention; PLATFORM=tms -> tms-sync's tms_* tables). The game owns ONLY the gbb_* tables below.
 """
 import hashlib
 import hmac
@@ -106,7 +106,7 @@ MILESTONES = sorted(([int(n), float(a)] for n, a in json.loads(os.environ.get("M
 # never drawn; this guard also stops a mis-typed PRIZES/MILESTONES env from ever paying more.
 MAX_WIN = float(os.environ.get("MAX_WIN", "300"))
 MAX_WIN_C = int(round(MAX_WIN * 100))
-MILESTONE_TIER = 99   # tier sentinel stored on cg_plays for a milestone play (not an index into PRIZES)
+MILESTONE_TIER = 99   # tier sentinel stored on gbb_plays for a milestone play (not an index into PRIZES)
 assert all(a <= MAX_WIN for _, a in MILESTONES), "a MILESTONES amount is above MAX_WIN"
 _MS_LOCK = int(hashlib.sha256(("cg3-milestone:" + os.environ.get("BRAND", "")).encode()).hexdigest()[:15], 16)
 _INIT_LOCK = int(hashlib.sha256(("cg3-init:" + os.environ.get("BRAND", "")).encode()).hexdigest()[:15], 16)
@@ -117,7 +117,7 @@ def milestone_prize(cur):
     if not MILESTONES:
         return 0
     cur.execute("SELECT pg_advisory_xact_lock(%s)", (_MS_LOCK,))
-    cur.execute("SELECT COUNT(*) AS n FROM cg_plays WHERE status='paid' AND NOT free")
+    cur.execute("SELECT COUNT(*) AS n FROM gbb_plays WHERE status='paid' AND NOT free")
     row = cur.fetchone()
     n = int((row["n"] if isinstance(row, dict) else row[0]) or 0) + 1
     for every, amt in MILESTONES:
@@ -195,7 +195,7 @@ def init_db():
         cur.execute("SELECT pg_advisory_lock(%s)", (_INIT_LOCK,))
         cur.execute(
             """
-            CREATE TABLE IF NOT EXISTS cg_sessions (
+            CREATE TABLE IF NOT EXISTS gbb_sessions (
                 code TEXT PRIMARY KEY,
                 user_id BIGINT NOT NULL,
                 account TEXT NOT NULL,
@@ -205,10 +205,10 @@ def init_db():
             )
             """
         )
-        cur.execute("CREATE INDEX IF NOT EXISTS cg_sessions_user_date_idx ON cg_sessions (user_id, biz_date)")
+        cur.execute("CREATE INDEX IF NOT EXISTS gbb_sessions_user_date_idx ON gbb_sessions (user_id, biz_date)")
         cur.execute(
             """
-            CREATE TABLE IF NOT EXISTS cg_settings (
+            CREATE TABLE IF NOT EXISTS gbb_settings (
                 biz_date TEXT PRIMARY KEY,
                 daily_cap DOUBLE PRECISION NOT NULL,
                 updated_at BIGINT NOT NULL
@@ -217,7 +217,7 @@ def init_db():
         )
         cur.execute(
             """
-            CREATE TABLE IF NOT EXISTS cg_plays (
+            CREATE TABLE IF NOT EXISTS gbb_plays (
                 id SERIAL PRIMARY KEY,
                 code TEXT NOT NULL,
                 user_id BIGINT NOT NULL,
@@ -239,11 +239,11 @@ def init_db():
             )
             """
         )
-        cur.execute("CREATE INDEX IF NOT EXISTS cg_plays_date_idx ON cg_plays (biz_date, status)")
-        cur.execute("CREATE INDEX IF NOT EXISTS cg_plays_user_idx ON cg_plays (user_id, status)")
+        cur.execute("CREATE INDEX IF NOT EXISTS gbb_plays_date_idx ON gbb_plays (biz_date, status)")
+        cur.execute("CREATE INDEX IF NOT EXISTS gbb_plays_user_idx ON gbb_plays (user_id, status)")
         cur.execute(
             """
-            CREATE TABLE IF NOT EXISTS cg_kill_switch (
+            CREATE TABLE IF NOT EXISTS gbb_kill_switch (
                 id INTEGER PRIMARY KEY DEFAULT 1,
                 stopped BOOLEAN NOT NULL DEFAULT FALSE,
                 note TEXT NOT NULL DEFAULT '',
@@ -251,13 +251,13 @@ def init_db():
             )
             """
         )
-        cur.execute("INSERT INTO cg_kill_switch (id, stopped) VALUES (1, FALSE) ON CONFLICT (id) DO NOTHING")
+        cur.execute("INSERT INTO gbb_kill_switch (id, stopped) VALUES (1, FALSE) ON CONFLICT (id) DO NOTHING")
         # promo free links (JD 2026-11-16, ported from rollem): site player + TG username, ONE play, no
         # deposit/turnover gate, same-day expiry. Free plays count against the daily cap but never advance
         # or claim milestones. Forced (unverified) links carry a synthetic negative user_id.
-        cur.execute("ALTER TABLE cg_sessions ADD COLUMN IF NOT EXISTS free BOOLEAN NOT NULL DEFAULT FALSE")
-        cur.execute("ALTER TABLE cg_sessions ADD COLUMN IF NOT EXISTS tg TEXT NOT NULL DEFAULT ''")
-        cur.execute("ALTER TABLE cg_plays ADD COLUMN IF NOT EXISTS free BOOLEAN NOT NULL DEFAULT FALSE")
+        cur.execute("ALTER TABLE gbb_sessions ADD COLUMN IF NOT EXISTS free BOOLEAN NOT NULL DEFAULT FALSE")
+        cur.execute("ALTER TABLE gbb_sessions ADD COLUMN IF NOT EXISTS tg TEXT NOT NULL DEFAULT ''")
+        cur.execute("ALTER TABLE gbb_plays ADD COLUMN IF NOT EXISTS free BOOLEAN NOT NULL DEFAULT FALSE")
         platform.ensure_schema(cur)
 
 
@@ -289,28 +289,28 @@ def pick_prize():
 
 def plays_for(cur, user_id, date):
     # regular entries only — free promo plays never consume (or count toward) the deposit-funded sequence
-    cur.execute("SELECT * FROM cg_plays WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY play_no", (user_id, date))
+    cur.execute("SELECT * FROM gbb_plays WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY play_no", (user_id, date))
     return [dict(r) for r in cur.fetchall()]
 
 
 def links_issued_today(cur, user_id, date) -> int:
-    cur.execute("SELECT COUNT(*) AS n FROM cg_sessions WHERE user_id=%s AND biz_date=%s AND NOT free", (user_id, date))
+    cur.execute("SELECT COUNT(*) AS n FROM gbb_sessions WHERE user_id=%s AND biz_date=%s AND NOT free", (user_id, date))
     return int(cur.fetchone()["n"])
 
 
 def daily_cap_for(cur, date) -> float:
-    cur.execute("SELECT daily_cap FROM cg_settings WHERE biz_date=%s", (date,))
+    cur.execute("SELECT daily_cap FROM gbb_settings WHERE biz_date=%s", (date,))
     r = cur.fetchone()
     return float(r["daily_cap"]) if r else DAILY_CAP
 
 
 def cap_used_c(cur, date) -> int:
-    cur.execute("SELECT COALESCE(SUM(amount_c),0) AS used FROM cg_plays WHERE biz_date=%s AND status='paid'", (date,))
+    cur.execute("SELECT COALESCE(SUM(amount_c),0) AS used FROM gbb_plays WHERE biz_date=%s AND status='paid'", (date,))
     return int(cur.fetchone()["used"])
 
 
 def kill_switch_status(cur):
-    cur.execute("SELECT stopped, note FROM cg_kill_switch WHERE id=1")
+    cur.execute("SELECT stopped, note FROM gbb_kill_switch WHERE id=1")
     r = cur.fetchone()
     return (bool(r["stopped"]), r["note"] or "") if r else (False, "")
 
@@ -335,7 +335,7 @@ def pub_play(r):
 
 def wager(cur, user_id):
     """Bonus awaiting clearing: TURNOVER_MULT x the uncleared rewards, in WAGER_CATS bets made after the oldest one (informational — Risk pays)."""
-    cur.execute("SELECT * FROM cg_plays WHERE user_id=%s AND status='paid' ORDER BY created_at", (user_id,))
+    cur.execute("SELECT * FROM gbb_plays WHERE user_id=%s AND status='paid' ORDER BY created_at", (user_id,))
     rows = [dict(r) for r in cur.fetchall()]
     cleared = sum(r["amount_c"] for r in rows if r.get("cleared_at")) / 100
     open_rows = [r for r in rows if not r.get("cleared_at")]
@@ -346,7 +346,7 @@ def wager(cur, user_id):
     first = open_rows[0]
     done = max(0.0, platform.slot_bets_from(cur, user_id, first["biz_date"], WAGER_CATS) - float(first["slot"] or 0))
     if done >= need:
-        cur.execute("UPDATE cg_plays SET cleared_at=%s WHERE id = ANY(%s)", (ms(), [r["id"] for r in open_rows]))
+        cur.execute("UPDATE gbb_plays SET cleared_at=%s WHERE id = ANY(%s)", (ms(), [r["id"] for r in open_rows]))
         return {"bonus": 0, "need": 0, "done": 0, "cleared": cleared + bonus}
     return {"bonus": bonus, "need": need, "done": round(done, 2), "cleared": cleared}
 
@@ -385,7 +385,7 @@ def summary(cur, user, date):
     if not bet_ok:
         missing.append("%s pa ng ₱%s" % (WAGER_VERB, f"{need - slot_today:,.0f}"))
     wg = wager(cur, uid)
-    cur.execute("SELECT * FROM cg_plays WHERE user_id=%s AND status='paid' ORDER BY created_at DESC LIMIT 30", (uid,))
+    cur.execute("SELECT * FROM gbb_plays WHERE user_id=%s AND status='paid' ORDER BY created_at DESC LIMIT 30", (uid,))
     hist = [pub_play(dict(r)) for r in cur.fetchall()]
     d0 = datetime.strptime(date, "%Y-%m-%d")
     mon = d0 - timedelta(days=d0.weekday())
@@ -462,7 +462,7 @@ def lookup():
         if not user:
             return jsonify({"found": False, "account": account, **cap_info(cur, date)})
         s = summary(cur, user, date)
-        cur.execute("SELECT code FROM cg_sessions WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY created_at DESC LIMIT 1",
+        cur.execute("SELECT code FROM gbb_sessions WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY created_at DESC LIMIT 1",
                     (user["user_id"], date))
         row = cur.fetchone()
     s["found"] = True
@@ -491,14 +491,14 @@ def make_link():
             return jsonify({"error": "cap", "msg": "Naabot na ang daily budget — hindi makakagawa ng link. Taasan ang budget kung kailangan.", **ci}), 409
         code = None
         if not fresh:
-            cur.execute("SELECT code FROM cg_sessions WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY created_at DESC LIMIT 1",
+            cur.execute("SELECT code FROM gbb_sessions WHERE user_id=%s AND biz_date=%s AND NOT free ORDER BY created_at DESC LIMIT 1",
                         (user["user_id"], date))
             row = cur.fetchone()
             if row:
                 code = row["code"]
         if not code:
             code = clean_code(user["account"]) + "-" + secrets.token_hex(2)
-            cur.execute("INSERT INTO cg_sessions (code, user_id, account, name, biz_date, created_at) VALUES (%s,%s,%s,%s,%s,%s)",
+            cur.execute("INSERT INTO gbb_sessions (code, user_id, account, name, biz_date, created_at) VALUES (%s,%s,%s,%s,%s,%s)",
                         (code, user["user_id"], user["account"], user["real_name"] or "", date, ms()))
         s = summary(cur, user, date)
     s["found"] = True
@@ -547,7 +547,7 @@ def make_free_link():
         for _ in range(4):
             attempt = clean_code(user["account"]) + "-f" + secrets.token_hex(2)
             try:
-                cur.execute("INSERT INTO cg_sessions (code, user_id, account, name, biz_date, created_at, free, tg) "
+                cur.execute("INSERT INTO gbb_sessions (code, user_id, account, name, biz_date, created_at, free, tg) "
                             "VALUES (%s,%s,%s,%s,%s,%s,TRUE,%s)",
                             (attempt, user["user_id"], user["account"], user["real_name"] or "", date, ms(), tg))
                 code = attempt
@@ -576,7 +576,7 @@ def free_links():
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
         cur.execute("SELECT s.code, s.account, s.name, s.tg, s.created_at, s.biz_date, s.user_id, "
                     "p.amount_c, p.created_at AS used_at "
-                    "FROM cg_sessions s LEFT JOIN cg_plays p ON p.code = s.code "
+                    "FROM gbb_sessions s LEFT JOIN gbb_plays p ON p.code = s.code "
                     "WHERE s.free AND s.biz_date BETWEEN %s AND %s ORDER BY s.created_at DESC LIMIT 500",
                     (date_from, date_to))
         rows = cur.fetchall()
@@ -607,7 +607,7 @@ def cap():
                 return jsonify({"error": "below used", "msg": "Hindi pwedeng mas mababa sa nagamit na (₱%.2f)." % used}), 400
             if new_cap > 1_000_000:
                 return jsonify({"error": "too high"}), 400
-            cur.execute("INSERT INTO cg_settings (biz_date, daily_cap, updated_at) VALUES (%s,%s,%s) "
+            cur.execute("INSERT INTO gbb_settings (biz_date, daily_cap, updated_at) VALUES (%s,%s,%s) "
                         "ON CONFLICT (biz_date) DO UPDATE SET daily_cap=EXCLUDED.daily_cap, updated_at=EXCLUDED.updated_at",
                         (date, new_cap, ms()))
         return jsonify({"ok": True, "date": date, "defaultCap": DAILY_CAP, **cap_info(cur, date)})
@@ -636,7 +636,7 @@ def links_today():
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
         cur.execute("SELECT user_id, account, MAX(name) AS name, MAX(created_at) AS last_link_at, "
                     "COUNT(*) FILTER (WHERE NOT free) AS links_issued, COUNT(*) FILTER (WHERE free) AS free_links "
-                    "FROM cg_sessions WHERE biz_date BETWEEN %s AND %s GROUP BY user_id, account", (date_from, date_to))
+                    "FROM gbb_sessions WHERE biz_date BETWEEN %s AND %s GROUP BY user_id, account", (date_from, date_to))
         players = {r["user_id"]: dict(r) for r in cur.fetchall()}
         if players:
             cur.execute("SELECT user_id, COUNT(DISTINCT code) FILTER (WHERE NOT free) AS links, "
@@ -644,7 +644,7 @@ def links_today():
                         "COALESCE(SUM(amount_c) FILTER (WHERE status='paid' AND NOT free),0) AS won, "
                         "COUNT(*) FILTER (WHERE free) AS free_rounds, "
                         "COALESCE(SUM(amount_c) FILTER (WHERE status='paid' AND free),0) AS free_won "
-                        "FROM cg_plays WHERE biz_date BETWEEN %s AND %s GROUP BY user_id", (date_from, date_to))
+                        "FROM gbb_plays WHERE biz_date BETWEEN %s AND %s GROUP BY user_id", (date_from, date_to))
             for r in cur.fetchall():
                 if r["user_id"] in players:
                     players[r["user_id"]].update(links=int(r["links"] or 0), rounds=int(r["rounds"] or 0), won=pesos(int(r["won"] or 0)),
@@ -676,7 +676,7 @@ def stop_switch():
             payload = request.get_json(force=True, silent=True) or {}
             stopped = bool(payload.get("stopped"))
             note = str(payload.get("note", ""))[:200]
-            cur.execute("INSERT INTO cg_kill_switch (id, stopped, note, updated_at) VALUES (1,%s,%s,%s) "
+            cur.execute("INSERT INTO gbb_kill_switch (id, stopped, note, updated_at) VALUES (1,%s,%s,%s) "
                         "ON CONFLICT (id) DO UPDATE SET stopped=EXCLUDED.stopped, note=EXCLUDED.note, updated_at=EXCLUDED.updated_at",
                         (stopped, note, ms()))
         s, n = kill_switch_status(cur)
@@ -704,7 +704,7 @@ def _session_state(cur, sess):
         # promo link: a self-contained one-play state tied to THIS code. Reads NOTHING from the platform
         # tables so promo links keep working even when the roster/deposit sync is down or the player is a
         # brand-new register that has not synced yet (forced links have a negative synthetic user_id).
-        cur.execute("SELECT * FROM cg_plays WHERE code=%s ORDER BY play_no", (sess["code"],))
+        cur.execute("SELECT * FROM gbb_plays WHERE code=%s ORDER BY play_no", (sess["code"],))
         rows = [dict(r) for r in cur.fetchall()]
         used = len(rows)
         ci = cap_info(cur, date)
@@ -732,7 +732,7 @@ def _session_state(cur, sess):
 @app.route("/api/session/<code>", methods=["GET"])
 def get_session(code):
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-        cur.execute("SELECT * FROM cg_sessions WHERE code=%s", (code,))
+        cur.execute("SELECT * FROM gbb_sessions WHERE code=%s", (code,))
         sess = cur.fetchone()
         if not sess:
             return jsonify({"exists": False})
@@ -746,7 +746,7 @@ def play(code):
     conn = db(autocommit=False)
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        cur.execute("SELECT * FROM cg_sessions WHERE code=%s FOR UPDATE", (code,))
+        cur.execute("SELECT * FROM gbb_sessions WHERE code=%s FOR UPDATE", (code,))
         sess = cur.fetchone()
         if not sess:
             conn.rollback()
@@ -764,7 +764,7 @@ def play(code):
             return jsonify({"error": "closed", "msg": "Sarado na ang laro para ngayong araw.", **out}), 409
         if sess.get("free"):
             # promo free play: no deposit/turnover gate, ONE play per link, no milestone, cap still applies
-            cur.execute("SELECT COUNT(*) AS n FROM cg_plays WHERE code=%s", (sess["code"],))
+            cur.execute("SELECT COUNT(*) AS n FROM gbb_plays WHERE code=%s", (sess["code"],))
             if int(cur.fetchone()["n"]):
                 conn.rollback()
                 return jsonify({"error": "done", "msg": "Nagamit na ang promo link na ito — isang laro lang bawat link. Salamat!", **out}), 409
@@ -775,12 +775,12 @@ def play(code):
                 conn.rollback()
                 return jsonify({"error": "cap", "msg": "Naabot na ang daily bonus budget. Subukan ulit bukas.", **out}), 409
             # free plays live at play_no >= 100 so they never collide with the deposit-funded 1..MAX_PLAYS
-            cur.execute("SELECT COALESCE(MAX(play_no),99)+1 AS n FROM cg_plays WHERE user_id=%s AND biz_date=%s AND play_no>=100",
+            cur.execute("SELECT COALESCE(MAX(play_no),99)+1 AS n FROM gbb_plays WHERE user_id=%s AND biz_date=%s AND play_no>=100",
                         (sess["user_id"], date))
             play_no = int(cur.fetchone()["n"])
             t_ms = ms()
             cur.execute(
-                "INSERT INTO cg_plays (code, user_id, account, biz_date, play_no, amount_c, tier, wild, status, need, dep, slot, created_at, free, cleared_at) "
+                "INSERT INTO gbb_plays (code, user_id, account, biz_date, play_no, amount_c, tier, wild, status, need, dep, slot, created_at, free, cleared_at) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'paid',0,0,0,%s,TRUE,%s) RETURNING *",
                 (code, sess["user_id"], sess["account"], date, play_no, amount_c, tier, wild, t_ms, t_ms),
             )
@@ -811,7 +811,7 @@ def play(code):
             return jsonify({"error": "cap", "msg": "Naabot na ang daily bonus budget. Subukan ulit bukas.", **out}), 409
         play_no = s["playsUsed"] + 1
         cur.execute(
-            "INSERT INTO cg_plays (code, user_id, account, biz_date, play_no, amount_c, tier, wild, status, need, dep, slot, created_at) "
+            "INSERT INTO gbb_plays (code, user_id, account, biz_date, play_no, amount_c, tier, wild, status, need, dep, slot, created_at) "
             "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'paid',%s,%s,%s,%s) RETURNING *",
             (code, sess["user_id"], sess["account"], date, play_no, amount_c, tier, wild, s["nextNeed"], s["dep"], s["slot"], ms()),
         )
@@ -843,7 +843,7 @@ def save_plan(code):
     if len(raw) > 6000:
         return jsonify({"error": "plan too large"}), 400
     with db() as conn, conn.cursor() as cur:
-        cur.execute("UPDATE cg_plays SET plan=%s::jsonb WHERE id=%s AND code=%s", (raw, pid, code))
+        cur.execute("UPDATE gbb_plays SET plan=%s::jsonb WHERE id=%s AND code=%s", (raw, pid, code))
         n = cur.rowcount
     return jsonify({"ok": n == 1})
 
@@ -856,7 +856,7 @@ def seen(code):
     except (TypeError, ValueError):
         return jsonify({"error": "bad id"}), 400
     with db() as conn, conn.cursor() as cur:
-        cur.execute("UPDATE cg_plays SET seen=1 WHERE id=%s AND code=%s", (pid, code))
+        cur.execute("UPDATE gbb_plays SET seen=1 WHERE id=%s AND code=%s", (pid, code))
     return jsonify({"ok": True})
 
 

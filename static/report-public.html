@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GoBetplay GoBet Race — Links &amp; Winnings Report</title>
+<title>GoBetPlay GoBomp — Links &amp; Winnings Report</title>
 <style>
 :root{--bg:#120a1e;--panel:#1c1030;--line:#3a2a55;--ink:#f3eefc;--mute:#a996c7;--bulb:#ffcf5a;--ok:#49d17a;--bad:#ff5d7a}
 *{box-sizing:border-box}
@@ -36,7 +36,7 @@ tr:hover td{background:rgba(255,255,255,.03)}
 <body>
 <div class="wrap" id="main">
   <h1>Links &amp; Winnings Report</h1>
-  <p class="sub">Every player who was issued a game link in the selected range, how many links, how many races, how much won. <span class="live" id="liveTag"><span class="dot"></span>auto-updating</span></p>
+  <p class="sub">Every player who was issued a game link in the selected range, how many links, how many battles, how much won. <span class="live" id="liveTag"><span class="dot"></span>auto-updating</span></p>
   <div class="card">
     <div class="btnrow">
       <div class="field"><label for="from">From</label><input id="from" type="date"></div>
@@ -49,7 +49,7 @@ tr:hover td{background:rgba(255,255,255,.03)}
     <p class="hint" id="status">Naglo-load…</p>
     <div class="totals" id="totals" hidden></div>
     <table id="tbl" hidden>
-      <thead><tr><th>Player</th><th>Links</th><th>Races</th><th>Won</th><th>Deposit</th><th>Dep. count</th><th>Turnover</th><th>Last link</th></tr></thead>
+      <thead><tr><th>Player</th><th>Links</th><th>Battles</th><th>Won</th><th>Deposit</th><th>Dep. count</th><th>Turnover</th><th>Last link</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table>
     <p class="hint" id="updatedAt"></p>
@@ -121,6 +121,6 @@ $("to").value=t;
 load();
 setInterval(load,REFRESH_MS);
 </script>
-<script src="https://wins-ledger-production.up.railway.app/credit.js" data-brand="gobetplay"></script>
+<script src="https://wins-ledger-production.up.railway.app/credit.js" data-brand="gobomp"></script>
 </body>
 </html>
