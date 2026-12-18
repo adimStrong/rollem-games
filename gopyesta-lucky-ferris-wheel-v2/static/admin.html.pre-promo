@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Agents make Kalesa Race player links, watch the daily budget and pause the game.">
+<title>Kalesa Race link maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap">
+<style>
+/* Hallmark · shape: app screen · genre: playful · theme: brand (Kalesa Race game) · redesign: restyle
+ * paper: #3a0d14 maroon · accent: #ffc23a sun gold · display: Lilita One · body: Nunito
+ * nav: top bar, logo and the page name · signature: the live player view beside the rules · states: gate, lookup, link, capped, stopped, empty list
+ * axes: maroon/Lilita/gold · posture: tool · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, an app screen keeps its tool layout; the game's own player view carries the identity instead of ornament */
+/* Hallmark · dropped snow, stars, sleigh, Community Game — Lucky Ferris Wheel · the Christmas decor and the old wheel rules card were hidden leftovers of the Lucky Ferris Wheel page */
+/* Hallmark · reworded "Community Game — Kalesa Race" to "Community game: Kalesa Race" · 30a named the emoji in front of it */
+/* Hallmark · answered F4 · STOP ALL is the one destructive control, red on purpose; the gold button stays the only primary */
+@import url("./tokens.css");
+@import url("./base.css");
+body{background:radial-gradient(120% 60% at 50% 0,var(--color-glow) 0,var(--color-paper) 60%) var(--color-paper);min-height:100vh}
+.xmas,.sleighlayer,#oldWheel,.jp{display:none}
+.topbar{max-width:var(--container);margin:0 auto;padding:var(--space-md) var(--gutter) 0;display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap}
+.topbar img{width:132px;height:auto}
+.topbar h1{font-size:var(--text-2xl);color:var(--color-accent);max-width:none}
+.topbar p{color:var(--color-muted);font-size:var(--text-sm)}
+.topbar .open{margin-left:auto}
+.wrap{max-width:var(--container);margin:0 auto;padding:var(--space-md) var(--gutter) var(--space-xl);display:grid;gap:var(--space-md)}
+.panel{background:var(--color-paper-2);border:var(--rule-hair) solid var(--color-rule);border-radius:var(--radius-card);padding:var(--space-lg);box-shadow:var(--shadow-card);display:grid;gap:var(--space-md);min-width:0;color:var(--color-ink)}
+.panel h2,.preview-label{font-size:var(--text-section);color:var(--color-accent)}
+.preview-label{margin:var(--space-xs) 0 0;max-width:none}
+.stack-md{display:grid;gap:var(--space-md)}
+.hintp{color:var(--color-muted);font-size:var(--text-sm);line-height:1.55;max-width:75ch}
+.hintp b,.offerbox b,.tierbox b{color:var(--color-ink)}
+.field{display:grid;gap:var(--space-xs)}
+.field>span{font-weight:800;font-size:var(--text-sm);color:var(--color-muted)}
+.inp{height:44px;border-radius:var(--radius-control);border:2px solid var(--color-rule);background:var(--color-paper-3);color:var(--color-ink);font:700 var(--text-md) var(--font-body);padding:0 var(--space-sm);min-width:0}
+.inp::placeholder{color:var(--color-muted);opacity:.7}
+.inp:hover{border-color:var(--color-muted)}
+.inp:focus-visible{outline:2px solid var(--color-focus);outline-offset:1px;border-color:var(--color-accent)}
+.inp:disabled{background:var(--color-paper-2);color:var(--color-muted);border-color:var(--color-rule);cursor:not-allowed}
+.btn{min-height:40px;border:0;border-radius:var(--radius-control);background:var(--color-accent);color:var(--color-accent-ink);font:900 var(--text-sm) var(--font-body);padding:0 var(--space-md);cursor:pointer;box-shadow:0 3px 0 var(--color-shadow);transition:transform var(--dur-micro) var(--ease-out),filter var(--dur-micro) var(--ease-out)}
+.btn.small{min-height:36px;padding:0 var(--space-sm)}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(2px)}
+.btn:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.btn:disabled{background:var(--color-paper-3);color:var(--color-muted);box-shadow:none;cursor:not-allowed;filter:none;transform:none}
+.btn.ghost{background:transparent;color:var(--color-ink);border:2px solid var(--color-rule);box-shadow:none}
+.btn.ghost:hover{border-color:var(--color-muted);filter:none}
+.btn.danger{background:var(--color-danger);color:var(--color-ink)}
+.btn.resume{background:var(--color-go);color:var(--color-ink)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+.btnrow{display:flex;flex-wrap:wrap;gap:var(--space-xs);align-items:center}
+.tierbox{font-size:var(--text-sm);color:var(--color-muted);line-height:1.6}
+.tierbox.bad b{color:var(--color-error)}
+.tierbox code,.linkrow code{font-family:var(--font-mono)}
+.offerbox{border-top:var(--rule-hair) solid var(--color-rule);padding-top:var(--space-md);display:grid;gap:var(--space-xs);font-size:var(--text-sm);color:var(--color-muted)}
+.offerbox strong{font:400 var(--text-title) var(--font-display);color:var(--color-ink);letter-spacing:var(--tracking-display)}
+.offerbox table{font-variant-numeric:tabular-nums}
+.linkrow{display:flex;gap:var(--space-xs)}
+.linkrow code{flex:1;min-width:0;font-size:var(--text-sm);background:var(--color-paper-3);border:var(--rule-hair) solid var(--color-rule);border-radius:var(--radius-control);padding:var(--space-sm);overflow-x:auto;white-space:nowrap;color:var(--color-accent-2)}
+.money{display:flex;align-items:center;gap:var(--space-xs)}
+.money span{color:var(--color-muted);font-weight:800}
+.linkbtn{background:none;border:0;padding:0;color:var(--color-accent-2);font:800 var(--text-sm) var(--font-body);text-decoration:underline;text-underline-offset:.16em;cursor:pointer}
+.linkbtn:hover{color:var(--color-accent)}
+.linkbtn:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.gid{color:var(--color-muted);font-size:var(--text-xs)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-columns);align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.preview{justify-items:center;padding:var(--space-sm)}
+.preview iframe{display:block;width:100%;max-width:430px;height:1480px;border:0;border-radius:var(--radius-control);background:var(--color-paper)}
+.preview:focus-within,iframe:focus,iframe:focus-visible{outline:3px solid var(--color-focus);outline-offset:-3px}
+.rules-card h3{font:900 var(--text-sm) var(--font-body);color:var(--color-accent);letter-spacing:0}
+.rules-card .meta{color:var(--color-muted);font-size:var(--text-sm)}
+.rules-card .meta b{color:var(--color-ink)}
+.rules-card ul{margin:0;padding-left:var(--space-lg);display:grid;gap:var(--space-2xs);font-size:var(--text-sm)}
+.rules-card li::marker{color:var(--color-accent)}
+.rules-card .fine{color:var(--color-muted);font-size:var(--text-sm)}
+.flash{position:fixed;left:var(--space-md);right:var(--space-md);bottom:var(--space-md);z-index:var(--z-toast);background:var(--color-paper-3);color:var(--color-ink);border:2px solid var(--color-accent);border-radius:var(--radius-control);padding:var(--space-sm);text-align:center;font-size:var(--text-sm)}
+</style>
+</head>
+<body>
+
+<header class="topbar"><img src="logo.png" alt="GoPyesta"><div><h1>Kalesa Race</h1><p>Link maker para sa agents</p></div><a class="btn small ghost open" href="/" target="_blank" rel="noopener">Buksan ang laro</a></header>
+<div class="wrap">
+  <section class="panel" id="admin" hidden>
+    <h2>Gumawa ng player link</h2>
+    <p class="hintp" id="adminGate">Sinusuri ang access…</p>
+    <div id="adminBody" class="stack-md" hidden>
+      <p class="hintp">I-type ang <b>username, user ID, o in-game ID</b> ng player (hal. GPEjnwNa). Kukunin ng system mula sa database ang Success deposits (<span class="dhrs">12:00 PM to 11:59 PM</span>) at turnover niya ngayong araw. Ang link ay pwedeng gamitin hanggang <span class="phrs">11:59 PM</span> ngayong araw lang. Expired na bukas. <b>Deposit na ₱200 pataas + turnover na 1&times; ng deposit = makakapag-race ang player</b>. Server ang nagde-decide ng premyo (₱7.77 o ₱17.77, ayon sa finishing place) at naitatala agad sa wins ledger. May 1&times; turnover pa ang bonus bago ma-clear.</p>
+      <label class="field"><span>Player username, user ID, o in-game ID</span><div class="btnrow"><input class="inp" id="acct" type="text" autocomplete="off" spellcheck="false" placeholder="hal. juan123, 482910, o GPEjnwNa" style="flex:1;min-width:0"><button class="btn small" id="lookupBtn" type="button">Check</button></div></label>
+      <div class="tierbox" id="aTier"></div>
+      <div class="offerbox" id="offerBox" hidden></div>
+      <div class="btnrow" id="makeRow" hidden><button class="btn small" id="makeLink" type="button">Gumawa ng link</button></div>
+      <div class="field" id="linkField" hidden><span>Player link</span>
+        <div class="linkrow"><code id="plink"></code></div>
+        <div class="btnrow"><button class="btn small" id="copyLink" type="button">Copy link</button><button class="btn small" id="copyMsg" type="button">Copy message + link</button><button class="btn small ghost" id="newLink" type="button">Bagong link</button></div>
+      </div>
+      <p class="hintp" id="aMsg"></p>
+      <div class="offerbox" id="capBox"><strong>Daily budget</strong><p id="capText">…</p><div class="btnrow"><div class="money" style="flex:1;min-width:0"><span>₱</span><input class="inp" id="capInput" type="number" min="0" step="100" inputmode="numeric" placeholder="bagong budget ngayong araw"></div><button class="btn small ghost" id="capBtn" type="button">Dagdag budget</button></div><p class="hintp" id="capMsg"></p></div>
+      <div class="offerbox" id="stopBox" style="border-color:var(--bad)"><strong>Emergency stop</strong><p id="stopText">…</p><div class="btnrow"><button class="btn small danger" id="stopBtn" type="button">STOP ALL</button></div><p class="hintp" id="stopMsg">Haharangin agad ang lahat ng bagong link, pick, at race, lahat ng player, hanggang i-resume.</p></div>
+      <div class="offerbox" id="linksTodayBox"><div class="btnrow" style="justify-content:space-between"><strong>Mga link ngayong araw</strong><button class="btn small ghost" id="linksRefreshBtn" type="button">I-refresh</button></div><div id="linksTodayList"><p class="hintp">Naglo-load…</p></div></div>
+    </div>
+  </section>
+  
+  <div id="oldWheel" hidden aria-hidden="true">
+  <header>
+    <div><img class="logo" src="logo.png" alt="GoPyesta"><div class="brand" style="font-size:22px;margin-top:4px">Lucky Ferris Wheel</div></div>
+    <div class="who" id="who"></div>
+  </header>
+  <p class="demo" id="demoTag" hidden>Demo</p>
+
+  <div class="grid">
+    <section class="stage" id="stage">
+      <div class="status">
+        <span class="live" id="live"><i></i><span id="liveTxt">Loading</span></span>
+        <span class="clock" id="clock"></span>
+      </div>
+      <div class="prompt" id="prompt"><div class="count" id="count" aria-live="assertive"></div><div class="startpick" id="startPick"></div></div>
+      <div class="wheelbox" id="wheelbox">
+        <svg class="wheel" id="wheelSvg" viewBox="0 0 400 452" aria-hidden="true"></svg>
+        <canvas id="wheelCv" aria-hidden="true"></canvas>
+      </div>
+      <div class="spinrow"><button class="btn start" id="startBtn" hidden>SPIN</button></div>
+      <div class="hint" id="hint"></div>
+      <div class="hint" id="histBox" hidden style="margin-top:8px"></div>
+    </section>
+    
+  </div>
+  </div>
+  <div class="grid" id="kalesaPreview">
+    <section class="panel preview">
+      <h2 class="preview-label" id="previewLabel" hidden>Ganito ang makikita ng player</h2>
+      <iframe src="/" title="Kalesa Race player view (demo, look only; use Buksan ang laro to play it)" tabindex="-1"></iframe>
+    </section>
+    <aside class="panel rules-card">
+      <h2>Community game: Kalesa Race</h2>
+      <p class="meta">Deposit hours <b class="dhrs">12:00 PM to 11:59 PM</b>, play until <b class="phrs">11:59 PM</b></p>
+      <h3>How to join</h3>
+      <ul>
+        <li>Every ₱200 in deposits = 1 FREE RACE</li>
+        <li>Maximum of 5 FREE RACES per player.</li>
+        <li>Slot and casino games qualify for this promotion.</li>
+        <li>FREE RACE opens once you complete the 1× turnover requirement.</li>
+        <li>Pick a kalesa. The finishing place is the prize; 1st to 4th place prizes are display only.</li>
+        <li>Deposits count only from <span class="dhrs">12:00 PM to 11:59 PM</span>. Ask your agent for your link and use your races until <span class="phrs">11:59 PM</span> the same day.</li>
+      </ul>
+      <h3>Bonus distribution</h3>
+      <p class="fine">Bonus rewards will be distributed the following day at 1:00 PM.</p>
+      <h3>Terms and conditions</h3>
+      <p class="fine">Deposits made from <span class="dhrs">12:00 PM to 11:59 PM</span> count toward this promo. Races can be used until <span class="phrs">11:59 PM</span> on the same day. Your link and any unused races expire at midnight and cannot be used the next day.</p>
+    </aside>
+  </div>
+</div>
+
+<div class="jp" id="jp" role="dialog" aria-modal="true" aria-labelledby="jpTitle" hidden>
+  <canvas id="confetti"></canvas>
+  <div class="jp-card">
+    <p class="jp-title" id="jpTitle">You won</p>
+    <p class="jp-sub" id="jpSub"></p>
+    <p class="jp-amt" id="jpAmt"></p>
+    <p class="jp-note">Naitala na ang panalo mo. Ipapadala ng agent mo ang reward sa GCash pagkatapos ma-verify.</p>
+    <button class="btn" id="jpClose" type="button">Claim reward</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const peso=v=>{const n=Number(v||0);return "₱"+n.toLocaleString("en-PH",{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function flash(msg){const t=document.createElement("div");t.className="flash";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+let CONF={cabins:8,prizes:[{amt:17,p:95},{amt:27,p:5},{amt:37,p:0},{amt:77,p:0},{amt:177,p:0},{amt:777,p:0}],minDeposit:200,turnover:1,maxPrize:777,roundsPerDay:5,depFrom:"12:00",depTo:"23:59",playUntil:"23:59"};
+// The server has always published depFrom/depTo/playUntil in /api/config; until 2026-11-11 this page
+// ignored all three and hardcoded the hours as prose in two duplicated places, which is exactly how the
+// text drifted out of sync with the real gate. hours() = the DEPOSIT window; playEnd() = how long the
+// spins stay usable. Never use hours() to say when a player may spin.
+function hm12(s){const [h,m]=String(s||"00:00").split(":").map(Number);const ap=h>=12?"PM":"AM",hh=((h+11)%12)+1;return hh+":"+String(m||0).padStart(2,"0")+" "+ap}
+function hours(){return hm12(CONF.depFrom)+" to "+hm12(CONF.depTo)}
+function playEnd(){return hm12(CONF.playUntil)}
+// rewrites every window span on the page from the live config (called on boot, after /api/config)
+function renderHours(){document.querySelectorAll(".dhrs").forEach(e=>e.textContent=hours());document.querySelectorAll(".phrs").forEach(e=>e.textContent=playEnd())}
+const BRAND={key:"gopyesta",name:"Gopyesta",script:()=>`🐴 COMMUNITY GAME — KALESA RACE
+
+🕛 Deposit Hours: ${hours()} · Play until ${playEnd()}
+
+HOW TO JOIN
+
+• Every ₱200 in deposits = 1 FREE RACE
+• Maximum of 5 FREE RACES per player.
+• Slot and casino games qualify for this promotion.
+• FREE RACE opens once you complete the 1× turnover requirement.
+• Deposits count only from ${hours()}. Ask your agent for your Kalesa Race link and use your races until ${playEnd()} the same day.
+
+🎁 BONUS DISTRIBUTION
+Bonus rewards will be distributed the following day at 1:00 PM.
+
+📌 TERMS & CONDITIONS
+Deposits made from ${hours()} count toward this promo. Races can be used until ${playEnd()} on the same day. Your link and any unused races expire at midnight and cannot be used the next day.`};
+
+// ---------- player links ----------
+// #admin = link maker; #<account>-<hex> = a server-side session for one account/day; anything else = demo
+const raw=decodeURIComponent(location.hash.slice(1)).toLowerCase();
+const mode=raw==="admin"?"admin":/^[a-z0-9]{1,32}-[a-z0-9]{2,8}$/.test(raw)?"player":"demo";
+const code=mode==="player"?raw:"";
+let S=null,phase="idle",armed=false,busy=false,demoPick=null;
+let N=8;const CAB_COLORS=["#d42a35","#1f9a55"]; // Christmas: red / green cabins
+
+function pickPrizeClient(){const live=CONF.prizes.filter(x=>x.p>0),tot=live.reduce((a,x)=>a+x.p,0);let x=Math.random()*tot;for(const P of live){if(x<P.p)return P.amt;x-=P.p}return live[live.length-1].amt}
+
+/* ---------- wheel (flat, front-facing SVG ferris wheel; gondolas hang from rim pins and stay upright) ---------- */
+const box=$("wheelbox"),svg=$("wheelSvg"),cv=$("wheelCv"),cx2=cv.getContext("2d");
+function winHTML(){return `<span class="q">?</span>`}
+const VW=400,VH=452,CX=200,CY=180,RO=146,RI=126,NSP=16,NBULB=32,GW=18.5,GH=19.5;
+let ang=0,boxes=[],spin=null;
+let th=new Float64Array(0),om=new Float64Array(0);
+const IDLE_W=reduce?0:.05;
+function buildWheel(){
+  const f=n=>n.toFixed(1),pt=(r,a)=>[CX+r*Math.cos(a),CY+r*Math.sin(a)];
+  let s=`<defs><radialGradient id="wGlow"><stop offset="0" stop-color="#ffd24a" stop-opacity=".22"/><stop offset=".7" stop-color="#ffe08a" stop-opacity=".06"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>
+    <filter id="bGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="legG" x1="0" x2="1"><stop offset="0" stop-color="#1d3a5a"/><stop offset=".5" stop-color="#4a74a0"/><stop offset="1" stop-color="#1d3a5a"/></linearGradient></defs>`;
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<26;i++){const x=rnd()*VW,y=rnd()*250,r=.6+rnd()*1.1;s+=`<circle class="star${i%3?"":" tw"}" cx="${f(x)}" cy="${f(y)}" r="${f(r)}" style="animation-delay:${f(-rnd()*3)}s"/>`}
+  s+=`<circle cx="${CX}" cy="${CY}" r="${RO+40}" fill="url(#wGlow)"/>`;
+  s+=`<ellipse cx="${CX}" cy="440" rx="180" ry="12" fill="#000" opacity=".35"/>`;
+  let truss="",spokes="",pins="",bulbs="";
+  for(let j=0;j<=NSP*2;j++){const [x,y]=pt(j%2?RI:RO,j/(NSP*2)*Math.PI*2);truss+=(j?"L":"M")+f(x)+" "+f(y)}
+  for(let i=0;i<NSP;i++){const a=i/NSP*Math.PI*2,[x0,y0]=pt(22,a),[x,y]=pt(RO,a);spokes+=`M${f(x0)} ${f(y0)}L${f(x)} ${f(y)}`}
+  for(let i=0;i<N;i++){const [x,y]=pt(RO,i/N*Math.PI*2-Math.PI/2);pins+=`<circle cx="${f(x)}" cy="${f(y)}" r="5.5"/>`}
+  for(let i=0;i<NBULB;i++){const [x,y]=pt(RO,(i+.5)/NBULB*Math.PI*2);bulbs+=`<circle class="bulb b${i%4}" cx="${f(x)}" cy="${f(y)}" r="3.3"/>`}
+  s+=`<g id="wRot">
+    <path d="${spokes}" stroke="#e9dfcc" stroke-width="2.2" stroke-opacity=".85" fill="none"/>
+    <circle cx="${CX}" cy="${CY}" r="44" fill="none" stroke="#e9dfcc" stroke-width="3"/>
+    <path d="${truss}" stroke="#e4d7bd" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <circle cx="${CX}" cy="${CY}" r="${RI}" fill="none" stroke="#f3e9d6" stroke-width="3.2"/>
+    <circle cx="${CX}" cy="${CY}" r="${RO}" fill="none" stroke="#f6eddc" stroke-width="5"/>
+    <g fill="#4a5a6a" stroke="#f6eddc" stroke-width="1.5">${pins}</g>
+    <g filter="url(#bGlow)">${bulbs}</g></g>`;
+  const legs=[-1,1].map(sd=>{const fx=CX+sd*122,fy=430,A=[CX+sd*3,CY+8],B1=[fx-14,fy],B2=[fx+14,fy];
+    const L=(P,t)=>[A[0]+(P[0]-A[0])*t,A[1]+(P[1]-A[1])*t];let z="";const ts=[.16,.27,.38,.5,.62,.74,.87,1];
+    ts.forEach((t,k)=>{const p=L(k%2?B2:B1,t);z+=(k?"L":"M")+f(p[0])+" "+f(p[1])});
+    return `<path d="${z}" stroke="#2a4a6e" stroke-width="2.4" fill="none" stroke-linejoin="round"/><path d="M${f(A[0])} ${f(A[1])}L${B1[0]} ${fy}M${f(A[0])} ${f(A[1])}L${B2[0]} ${fy}" stroke="url(#legG)" stroke-width="6" stroke-linecap="round"/>`}).join("");
+  s+=`<g>${legs}</g>`;
+  s+=`<path d="M${CX-96} 352L${CX+96} 352" stroke="#2a4a6e" stroke-width="4" stroke-linecap="round"/>`;
+  s+=`<rect x="34" y="428" width="332" height="13" rx="3" fill="#1f3a5c" stroke="#6f95c0" stroke-width="1.5"/>
+    <rect x="${CX-46}" y="416" width="92" height="12" rx="2" fill="#2c4f78" stroke="#8fb3d8" stroke-width="1.5"/>
+    <path d="M${CX+46} 419h10v3h10v3h10v3" fill="none" stroke="#8fb3d8" stroke-width="1.5"/>
+    <path d="M${CX+46} 419h10v9h-10zM${CX+56} 422h10v6h-10zM${CX+66} 425h10v3h-10z" fill="#23436a"/>`;
+  let deck="";for(let i=0;i<11;i++)deck+=`<circle cx="${44+i*31.2}" cy="434.5" r="1.8"/>`;
+  s+=`<g fill="#ffd77a" filter="url(#bGlow)">${deck}</g>`;
+  s+=`<circle cx="${CX}" cy="${CY}" r="16" fill="#4a5a6a"/>`;
+  const segs=["#d42a35","#0d2a1b","#1f9a55","#ffd24a"];let cap="";
+  for(let i=0;i<8;i++){const a0=i/8*Math.PI*2,a1=(i+1)/8*Math.PI*2,[x0,y0]=pt(17,a0),[x1,y1]=pt(17,a1);cap+=`<path d="M${CX} ${CY}L${f(x0)} ${f(y0)}A17 17 0 0 1 ${f(x1)} ${f(y1)}Z" fill="${segs[i%4]}"/>`}
+  s+=`<g id="wHub"><circle cx="${CX}" cy="${CY}" r="22" fill="#f6eddc" stroke="#4a5a6a" stroke-width="1.5"/>${cap}<circle cx="${CX}" cy="${CY}" r="6" fill="#fff6dc" stroke="#4a5a6a" stroke-width="1.5"/></g>`;
+  svg.innerHTML=s;
+}
+function buildGondolas(n){N=n;boxes.forEach(b=>b.remove());boxes=[];
+  for(let i=0;i<N;i++){const b=document.createElement("button");b.className="gondola";
+    b.setAttribute("aria-label",`Cabin ${i+1}: mystery bonus`);b.style.setProperty("--c",CAB_COLORS[i%CAB_COLORS.length]);b.style.setProperty("--d",(-i*.2).toFixed(2)+"s");
+    b.style.width=GW+"%";b.style.height=GH+"%";
+    b.innerHTML=`<span class="hook"></span><span class="cab"><span class="roof"></span><span class="glass">${i+1}</span><span class="win">${winHTML()}</span></span>`;b.onclick=()=>pick(i);box.appendChild(b);boxes.push(b)}
+  th=new Float64Array(N);om=new Float64Array(N);
+}
+buildWheel();
+let wRot=$("wRot"),wHub=$("wHub");
+buildGondolas(N);
+function fit(){const r=devicePixelRatio||1;cv.width=box.clientWidth*r;cv.height=box.clientHeight*r;cx2.setTransform(r,0,0,r,0,0)}
+addEventListener("resize",fit);fit();
+let lastT=performance.now();
+let confetti=[];
+function burst(x,y){const cols=["#d42a35","#1f9a55","#ffd24a","#ffffff","#5fb4ff"];for(let i=0;i<48;i++){const a=Math.random()*Math.PI*2,sp=1.5+Math.random()*4.5;confetti.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-3.5,r:1.5+Math.random()*2.5,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,life:1})}}
+const stageEl=$("stage");
+const EA=.28;
+function ease(k){if(k<EA){const u=k/EA;return[2*EA*(u*u*u-u*u*u*u/2),2*(3*u*u-2*u*u*u),2*(6*u-6*u*u)/EA]}
+  const w=(k-EA)/(1-EA);return[2*(EA*.5+(1-EA)*(w-(w*w*w-w*w*w*w/2))),2*(1-(3*w*w-2*w*w*w)),-2*(6*w-6*w*w)/(1-EA)]}
+const PG=2600,PL=58,KT=.45,KC=.03,DAMP=2.4,MAXS=.22;
+function frame(t){
+  const dt=Math.min(50,Math.max(0,t-lastT))/1000;lastT=t;let W=0,Al=0;
+  if(phase==="spin"){const k=Math.min(1,(t-spin.t0)/spin.dur),E=ease(k),ds=spin.dur/1000;ang=spin.a0+spin.total*E[0];W=spin.total*E[1]/ds;Al=spin.total*E[2]/ds/ds;if(k>=1){phase="done";spin.end()}}
+  else if(phase==="idle"||phase==="shuffle"){W=IDLE_W;ang+=W*dt}
+  stageEl.classList.toggle("spinning",phase==="spin");
+  const deg=(ang*180/Math.PI).toFixed(3);if(wRot)wRot.setAttribute("transform",`rotate(${deg} ${CX} ${CY})`);if(wHub)wHub.setAttribute("transform",`rotate(${deg} ${CX} ${CY})`);
+  boxes.forEach((b,i)=>{const a=ang+i/N*Math.PI*2-Math.PI/2,ca=Math.cos(a),sa=Math.sin(a);
+    if(!reduce){const ax=-KT*RO*Al*sa-KC*RO*W*W*ca,ay=KT*RO*Al*ca-KC*RO*W*W*sa,h=dt/4;
+      for(let s=0;s<4;s++){const acc=(-PG*Math.sin(th[i])-ax*Math.cos(th[i])+ay*Math.sin(th[i]))/PL-DAMP*om[i];om[i]+=acc*h;th[i]+=om[i]*h}
+      if(th[i]>MAXS){th[i]=MAXS;om[i]=0}else if(th[i]<-MAXS){th[i]=-MAXS;om[i]=0}}
+    const breeze=reduce?0:.012*Math.sin(t/950+i*1.7);
+    b.style.left=((CX+RO*ca)/VW*100).toFixed(3)+"%";b.style.top=((CY+RO*sa)/VH*100).toFixed(3)+"%";
+    b.style.transform=`translate(-50%,0) rotate(${(-(th[i]+breeze)*180/Math.PI).toFixed(2)}deg)`});
+  drawFx();requestAnimationFrame(frame);
+}
+function drawFx(){const W=box.clientWidth,H=box.clientHeight,c=cx2;if(!confetti.length&&!drawFx.dirty)return;c.clearRect(0,0,W,H);drawFx.dirty=confetti.length>0;
+  confetti=confetti.filter(q=>q.life>0);
+  for(const q of confetti){q.vy+=.16;q.vx*=.99;q.x+=q.vx;q.y+=q.vy;q.rot+=q.vr;q.life-=.011;c.save();c.globalAlpha=Math.max(0,q.life);c.translate(q.x,q.y);c.rotate(q.rot);c.fillStyle=q.c;c.fillRect(-q.r,-q.r/2,q.r*2,q.r);c.restore()}}
+requestAnimationFrame(frame);
+function resetBoxes(){boxes.forEach(b=>b.classList.remove("picked","dim","mine","flip","open","lift"))}
+function setWin(b,html,cls,delay){b.classList.remove("flip","open");b.querySelector(".win").innerHTML=html;b.style.setProperty("--fd",(delay||0)+"s");if(cls){void b.offsetWidth;b.classList.add(cls)}}
+function hideAll(anim){resetBoxes();boxes.forEach((b,i)=>{setWin(b,winHTML(),anim?"flip":"",anim?i*.04:0);b.setAttribute("aria-label",`Cabin ${i+1}: hidden bonus`)})}
+const lblHTML=v=>`<span class="lbl${v>=177?" big":""}">${peso(v)}</span>`;
+/* full paytable (17/27/37/77/177/777, including the display-only 0%-odds tiers) cycled across
+   however many cabins there are, so every cabin shows one of these numbers once revealed --
+   purely cosmetic, same as cabin PICK being cosmetic: the real amount always comes from the server */
+function ladderAmt(i){const list=(CONF.prizes&&CONF.prizes.length)?CONF.prizes:[{amt:17},{amt:27},{amt:37},{amt:77},{amt:177},{amt:777}];return list[i%list.length].amt}
+const popOn=()=>!$("jp").hidden;
+
+/* shuffle: hidden "?" plates lift off and swap between two gondolas (cosmetic — the real cabin was already chosen) */
+const SWAP_MS=200;
+function shufflePlates(n,done){let last="";
+  const step=k=>{if(k>=n){setTimeout(done,180);return}
+    let i,j;do{i=Math.floor(Math.random()*N);j=Math.floor(Math.random()*N)}while(i===j||[i,j].sort().join()===last);last=[i,j].sort().join();
+    swapPlates(i,j,()=>setTimeout(()=>step(k+1),15))};
+  step(0)}
+function swapPlates(i,j,cb){
+  const r0=box.getBoundingClientRect(),A=boxes[i].querySelector(".win").getBoundingClientRect(),B=boxes[j].querySelector(".win").getBoundingClientRect();
+  const mk=(from,to,front)=>{const d=document.createElement("div");d.className="fly"+(front?" front":"");d.innerHTML=`<span class="q">?</span>`;
+    Object.assign(d.style,{left:from.left-r0.left+"px",top:from.top-r0.top+"px",width:from.width+"px",height:from.height+"px"});
+    d.style.setProperty("--dx",(to.left-from.left)+"px");d.style.setProperty("--dy",(to.top-from.top)+"px");box.appendChild(d);return d};
+  boxes[i].classList.add("lift");boxes[j].classList.add("lift");
+  const f1=mk(A,B,1),f2=mk(B,A,0);
+  setTimeout(()=>{f1.remove();f2.remove();boxes[i].classList.remove("lift");boxes[j].classList.remove("lift");cb()},SWAP_MS)}
+
+/* ---------- consent ---------- */
+function needAgree(){return false}
+
+/* ---------- server-driven game flow ---------- */
+async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));return{status:r.status,...j}}
+function demoState(){const c=demoPick==null?null:{cabin:demoPick+1,need:CONF.minDeposit*CONF.turnover,status:"open",amount:0,seen:1};
+  return{exists:true,demo:true,name:"Juan",dep:0,slot:0,other:0,cur:c,canPick:true,needAmt:CONF.minDeposit*CONF.turnover,depOk:false,betOk:false,ready:false,missing:[],wager:{bonus:0,need:0,done:0,cleared:0},hist:[],week:[],serverTime:""}}
+async function refresh(){
+  if(busy)return;
+  if(mode!=="player"){S=demoState();render();return}
+  const r=await fetch("/api/session/"+encodeURIComponent(code)).then(r=>r.json()).catch(()=>null);
+  if(!r)return;
+  if(r.config)CONF=r.config;
+  S=r;render();
+}
+async function pick(i){
+  if(phase!=="idle"||busy||!S)return;
+  if(mode!=="player"){demoPick=i;S=demoState();render();return}
+  if(!S.exists||S.expired)return;
+  const cur=S.cur;
+  if(cur&&cur.status==="paid"&&!S.canPick){flash("Tapos na ang ikot mo ngayong araw. Pumili ulit bukas.");return}
+  if(!S.canPick){flash("Wala nang pili ngayong araw.");return}
+  if(cur&&cur.cabin===i+1)return;
+  busy=true;const r=await post("/api/pick/"+encodeURIComponent(code),{cabin:i+1});busy=false;
+  if(r.status!==200){flash(r.msg||r.error||"Subukan ulit");return}
+  S=r;render();
+}
+async function start(){
+  if(phase!=="idle"||busy||!S)return;
+  if(mode!=="player"){
+    if(demoPick==null){flash("Pumili muna ng cabin.");return}
+    const amt=pickPrizeClient();animateSpin({cabin:demoPick+1,amount:amt,id:null,demo:true});return}
+  if(!S.cur){flash("Pumili muna ng cabin.");return}
+  if(needAgree())return;
+  busy=true;const r=await post("/api/spin/"+encodeURIComponent(code));busy=false;
+  if(r.ok&&r.spun){S=r;animateSpin(r.cur);return}
+  if(r.ok&&r.already){S=r;render();return}
+  const c=$("count");c.className="count";c.textContent="Tapusin muna ang goal";
+  if(r.missing&&r.missing.length)$("hint").innerHTML=`Para umikot ang <b>Cabin ${S.cur.cabin}</b>: ${r.missing.join(" at ")}. Iikot nang mag-isa pag tapos na.`;
+  else if(r.msg)$("hint").textContent=r.msg;
+  clearTimeout(window._needT);window._needT=setTimeout(()=>{if(phase==="idle"){c.className="count";c.textContent=""}},2600);
+}
+function animateSpin(row){
+  const i=row.cabin-1,amt=row.amount;
+  phase="shuffle";resetBoxes();hideAll(true);
+  const cnt=$("count"),hint=$("hint");
+  setLive("SHUFFLING",true);$("startBtn").hidden=true;$("startPick").textContent="";
+  hint.innerHTML=`Nagtatago ang mga premyo... panoorin ang mga cabin!`;
+  const go=()=>{
+    phase="spin";hint.innerHTML=`Umiikot ang gulong...`;
+    spin={t0:performance.now(),dur:reduce?700:6000,a0:ang,total:Math.PI*2*(3+Math.random()),end:()=>{
+      resetBoxes();boxes[i].classList.add("picked");setWin(boxes[i],lblHTML(amt),"open");
+      {const r=box.getBoundingClientRect(),q=boxes[i].getBoundingClientRect();burst(q.left-r.left+q.width/2,q.top-r.top+q.height/2)}
+      hint.innerHTML=`<b>Cabin ${i+1}</b> bumukas: <b>${peso(amt)}</b>!`;
+      setTimeout(()=>{boxes.forEach((b,j)=>{if(j===i)return;b.classList.add("dim");setWin(b,lblHTML(ladderAmt(j)),"flip",Math.abs(j-i)*.03)});openWin(row)},900);
+    }};
+  };
+  if(reduce){setTimeout(go,300);return}
+  setTimeout(()=>shufflePlates(10,go),400);
+}
+
+/* ---------- render ---------- */
+function setLive(txt,on){$("liveTxt").textContent=txt;$("live").classList.toggle("on",!!on)}
+const chk=(ok,label,have,need)=>`<div class="goal"><div class="kv"><span><b class="${ok?"ok":"bad"}">${ok?"✓":"○"}</b> ${label}</span><span class="${ok?"ok":""}">${peso(have)} / ${peso(need)}</span></div><div class="bar"><i style="width:${Math.min(100,need?have/need*100:100)}%"></i></div></div>`;
+const short=k=>new Date(k+"T00:00:00").toLocaleDateString("en-PH",{weekday:"short",month:"short",day:"numeric"});
+const wd=k=>new Date(k+"T00:00:00").toLocaleDateString("en-PH",{weekday:"short"});
+
+function render(){
+  if(!S)return;
+  const cur=S.cur;
+  if(mode==="player"){
+    if(!S.exists){setLive("INVALID LINK",false);$("hint").textContent="Hindi valid ang link na ito. Humingi ng bagong link sa agent mo.";boxes.forEach(b=>b.classList.add("dim"));return}
+    $("who").innerHTML=`Para kay <b>${esc(S.name)}</b> 🎉 <span class="gid">${esc(S.account)}</span>`;
+    if(S.expired){setLive("EXPIRED",false);$("hint").textContent="Expired na ang link na ito — ibang araw na. Humingi ng bagong link sa agent mo.";boxes.forEach(b=>b.classList.add("dim"));return}
+    if(S.stopped){setLive("PAUSED",false);$("hint").textContent="Pansamantalang hinarang ang wheel. Subukan ulit mamaya o tanungin ang agent mo.";boxes.forEach(b=>b.classList.add("dim"));return}
+  }
+  if(cur&&cur.status==="paid"&&!cur.seen&&phase==="idle"&&!popOn()){animateSpin(cur);return}
+  if(S.ready&&phase==="idle"&&!popOn()&&!busy){start();return}
+  if(phase!=="idle")return;
+
+  armed=!cur||cur.status==="open"||(cur.status==="paid"&&S.canPick);
+  stageEl.classList.toggle("armed",armed&&(!cur||cur.status==="paid"));
+  if(cur&&cur.status==="paid"&&!S.canPick)setLive("NAKUHA NA",true);
+  else if(S.ready)setLive("ABOT NA ANG GOAL",true);
+  else if(cur&&cur.status==="open")setLive("GOAL IN PROGRESS",true);
+  else if(S.canPick)setLive("PUMILI NG CABIN",false);
+  else setLive("TAPOS NA NGAYON",false);
+  resetBoxes();
+  boxes.forEach((bx,i)=>bx.classList.toggle("mine",!!cur&&cur.status==="open"&&cur.cabin===i+1));
+  if(cur&&cur.status==="paid"&&!S.canPick){setWin(boxes[cur.cabin-1],lblHTML(cur.amount),"");boxes.forEach((b,j)=>{if(j!==cur.cabin-1){b.classList.add("dim");setWin(b,lblHTML(ladderAmt(j)),"")}})}
+  const sb=$("startBtn"),showStart=!!cur&&cur.status==="open"&&!popOn();sb.hidden=!showStart;$("startPick").textContent=showStart?`Cabin ${cur.cabin} na ang pili mo`:"";
+  const hint=$("hint");
+  if(!popOn()){
+    if(cur&&cur.status==="paid")hint.innerHTML=`Nakuha mo ang <b>${peso(cur.amount)}</b> ngayong araw mula sa Cabin ${cur.cabin}. ${S.canPick?"Pumili ng cabin para sa panibagong ikot.":"Pumili ulit bukas."}`;
+    else if(cur&&S.ready)hint.innerHTML=`Abot na ang goal! Pindutin ang <b>SPIN</b>.`;
+    else if(cur&&S.demo)hint.innerHTML=`<b>Cabin ${cur.cabin}</b> ang pili mo. Sa demo, pindutin ang <b>SPIN</b> para makita ang ikot.`;
+    else if(cur){const miss=(S.missing&&S.missing.length)?S.missing.slice():[];if(!miss.length){if(!S.depOk)miss.push(`mag-deposit pa ng ${peso(CONF.minDeposit-S.dep)}`);if(!S.betOk)miss.push(`mag-slots/casino pa ng ${peso((S.needAmt||0)-S.slot)}`)}
+      hint.innerHTML=`<b>Cabin ${cur.cabin}</b> ang pili mo. Para umikot: ${miss.join(" at ")}.`}
+    else if(S.canPick)hint.innerHTML=`<b>Pumili ng cabin</b>. Pareho lang ang laban ng lahat.`;
+    else hint.innerHTML=(S.missing&&S.missing.length)?`Para sa panibagong ikot: ${S.missing.join(" at ")}.`:`Tapos na ang ikot mo ngayong araw. Balik bukas.`;
+if(S&&S.playsTotal!=null&&!S.demo){const paid=Math.max(0,(S.roundsUsed||0)-((cur&&cur.status==="open")?1:0));const left=Math.max(0,S.playsTotal-paid);hint.innerHTML+=`<br><b>Spins ngayong araw: ${paid} ng ${S.playsTotal} — ${left} pa ang natitira</b>`}
+const hb=$("histBox");if(hb){const hs=(S&&S.hist)||[];if(hs.length&&!S.demo){hb.hidden=false;hb.innerHTML=`<b>🏆 Mga panalo mo</b><br>`+hs.slice(0,10).map(h=>`${h.day}${h.spun_at?" "+h.spun_at.slice(11):""} · Cabin ${h.cabin} · <b>${peso(h.amount)}</b>${h.cleared?"":""}`).join("<br>")+(hs.length>10?`<br>… at ${hs.length-10} pa`:"")}else hb.hidden=true}
+  }
+}
+
+/* ---------- win pop-up ---------- */
+let confettiRAF=null;
+function openWin(row){
+  const jp=$("jp");$("jpSub").textContent=(row.demo?"DEMO · ":"")+"Lucky Ferris Wheel · Cabin "+row.cabin;$("jpAmt").textContent=peso(row.amount);
+  document.querySelector(".jp-note").textContent=row.demo?"Demo lang ito — walang naitalang panalo. Sa totoong link, naitatala agad at ipinapadala ng agent ang reward pagkatapos ma-verify.":"Naitala na ang panalo mo. Ipapadala ng agent mo ang reward sa GCash pagkatapos ma-verify.";
+  $("jpClose").textContent=row.demo?"Ulitin ang demo":"Claim reward";jp.hidden=false;$("jpClose").focus();
+  const cv2=$("confetti"),c=cv2.getContext("2d"),d=devicePixelRatio||1,W=cv2.clientWidth,H=cv2.clientHeight;cv2.width=W*d;cv2.height=H*d;c.setTransform(d,0,0,d,0,0);
+  const cols=["#d42a35","#1f9a55","#ffd24a","#ffffff","#5fb4ff","#ff8fa0"];
+  const ps=Array.from({length:140},()=>({x:W/2+(Math.random()-.5)*80,y:H*.42,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:4+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)],a:Math.random()*6,va:(Math.random()-.5)*.3}));
+  const s=performance.now();
+  (function fr(now){c.clearRect(0,0,W,H);ps.forEach(p=>{p.vy+=.28;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);c.restore()});
+    if(now-s<4500&&!jp.hidden)confettiRAF=requestAnimationFrame(fr);else c.clearRect(0,0,W,H)})(s);
+  $("jpClose").onclick=async()=>{jp.hidden=true;cancelAnimationFrame(confettiRAF);if(mode==="player"&&row.id)await post("/api/seen/"+encodeURIComponent(code),{id:row.id});if(row.demo)demoPick=null;resetBoxes();phase="idle";refresh()};
+}
+$("startBtn").onclick=start;
+setInterval(()=>{$("clock").textContent=new Date().toLocaleString("en-PH",{timeZone:"Asia/Manila",weekday:"short",hour:"numeric",minute:"2-digit",second:"2-digit"})},1000);
+if(mode==="player"){setInterval(()=>{if(phase==="idle"&&!popOn()&&document.visibilityState==="visible")refresh()},8000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh()})}
+
+/* ---------- link maker (agents) ---------- */
+let adminToken="";
+try{adminToken=sessionStorage.getItem("cg-admin-token")||""}catch(e){}
+let look=null,capState=null;
+function playerLink(){return look&&look.code?location.origin+"/#"+look.code:""}   /* players open the Kalesa Race page (/), not admin.html */
+async function api(path,opts){
+  const r=await fetch(path,Object.assign({headers:{"Content-Type":"application/json","X-Admin-Token":adminToken}},opts||{}));
+  const j=await r.json().catch(()=>({}));
+  if(r.status===403){adminToken="";try{sessionStorage.removeItem("cg-admin-token")}catch(e){}location.reload()}
+  return {ok:r.ok,status:r.status,j};
+}
+function renderCap(){
+  const c=capState;if(!c)return;
+  $("capText").innerHTML="Ngayong araw: <b>"+peso(c.capUsed)+"</b> nagamit · <b>"+peso(c.capLeft)+"</b> natitira sa <b>"+peso(c.dailyCap)+"</b>"+(c.dailyCap!==c.defaultCap?" <small>(default "+peso(c.defaultCap)+")</small>":"")+(c.capped?" — <span style='color:var(--bad)'>NAABOT NA ang budget: walang bagong link o race</span>":"");
+  $("capInput").placeholder="hal. "+(c.dailyCap+5000);
+  renderStop();
+}
+function renderStop(){
+  const c=capState;if(!c)return;
+  const btn=$("stopBtn");
+  if(c.stopped){
+    $("stopText").innerHTML="<span style='color:var(--bad)'><b>HINARANG NGAYON</b></span>"+(c.stopNote?" — "+esc(c.stopNote):"")+". Walang makakagawa ng link, pick, o race.";
+    btn.textContent="RESUME";btn.style.background="";btn.classList.remove("danger");btn.classList.add("resume");
+  }else{
+    $("stopText").innerHTML="Live ang race ngayon.";
+    btn.textContent="STOP ALL";btn.style.background="";btn.classList.remove("resume");btn.classList.add("danger");
+  }
+}
+async function toggleStop(){
+  const c=capState;const goingStop=!(c&&c.stopped);
+  const msg=goingStop?"Harangin AGAD ang lahat ng link/pick/race para sa LAHAT ng player?":"I-resume ang wheel para sa lahat ng player?";
+  if(!confirm(msg))return;
+  let note="";
+  if(goingStop){note=prompt("Dahilan (opsyonal, makikita sa ibang admin):","")||""}
+  const r=await api("/api/stop",{method:"POST",body:JSON.stringify({stopped:goingStop,note})});
+  if(!r.ok){alert(r.j.msg||r.j.error||"Error");return}
+  capState=Object.assign(capState||{},r.j);renderStop();
+}
+async function loadLinksToday(){
+  const el=$("linksTodayList");el.innerHTML="<p class=\"hintp\">Naglo-load…</p>";
+  const r=await api("/api/links-today");
+  if(!r.ok){el.innerHTML="<p class=\"hintp\">Error: "+esc(r.j.msg||r.j.error||"")+"</p>";return}
+  const players=r.j.players||[];
+  if(!players.length){el.innerHTML="<p class=\"hintp\">Walang link na ginawa ngayong araw.</p>";return}
+  el.innerHTML="<table style=\"width:100%;border-collapse:collapse;font-size:13px\"><tr style=\"text-align:left;color:var(--mute)\"><th style=\"padding:4px 6px\">Player</th><th style=\"padding:4px 6px\">Links</th><th style=\"padding:4px 6px\">Races</th><th style=\"padding:4px 6px\">Nanalo</th><th style=\"padding:4px 6px\">Huling link</th></tr>"
+    +players.map(p=>"<tr style=\"border-top:1px solid var(--line)\"><td style=\"padding:4px 6px\"><button type=\"button\" class=\"linkbtn\" data-acct=\""+esc(p.account)+"\" onclick=\"$('acct').value=this.dataset.acct;doLookup();window.scrollTo(0,0)\">"+esc(p.account)+"</button>"+(p.name&&p.name!==p.account?" <small>("+esc(p.name)+")</small>":"")+"</td><td style=\"padding:4px 6px\">"+p.links+"</td><td style=\"padding:4px 6px\">"+p.rounds+"</td><td style=\"padding:4px 6px\">"+peso(p.won)+"</td><td style=\"padding:4px 6px\">"+esc(new Date(Number(p.last_link_at)).toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}))+"</td></tr>").join("")
+    +"</table>";
+}
+function renderLookup(){
+  const tb=$("aTier"),ob=$("offerBox"),l=look;
+  $("linkField").hidden=!(l&&l.code);$("makeRow").hidden=!(l&&l.found&&!l.code);ob.hidden=!(l&&l.found);
+  if(!l){tb.className="tierbox";tb.innerHTML="I-type ang username at pindutin ang Check.";return}
+  if(!l.found){tb.className="tierbox bad";tb.innerHTML="<b>Hindi nakita</b> ang account <code>"+esc(l.account)+"</code>. I-check ang spelling — username ito, hindi real name.";return}
+  const c=l.cur;
+  const st=c?(c.status==="paid"?"<b>NAKA-RACE NA</b>: Kalesa "+c.cabin+" · bonus <b>"+peso(c.amount)+"</b> ("+esc(c.spun_at||"")+")":(l.ready?"<b>ABOT NA ANG GOAL</b>: Kalesa "+c.cabin+", puwede nang mag-race pag binuksan ng player ang link":"<b>Goal in progress</b>: Kalesa "+c.cabin+" (turnover target "+peso(c.need)+")")):"<b>Wala pang napiling kalesa</b>";
+  tb.className="tierbox"+(c||l.depOk?"":" bad");
+  tb.innerHTML=st+"<br>"+esc(l.account)+(l.name&&l.name!==l.account?" ("+esc(l.name)+")":"")+"<br>Deposit ngayon ("+hours()+"): <b>"+peso(l.dep)+"</b>"+(l.depOk?" ✓":" (kulang sa "+peso(CONF.minDeposit)+")")+" · Turnover ngayong araw: <b>"+peso(l.slotToday)+"</b> (parehong makikita sa backoffice) · para sa susunod na goal: <b>"+peso(l.slot)+"</b>"+(c&&c.status==="open"?(l.betOk?" ✓":" / "+peso(l.needAmt||c.need)):"")+" · ibang laro "+peso(l.other)+(l.syncedAt?" <small>(bets sync "+esc(String(l.syncedAt).slice(11,16))+")</small>":"")+"<br><small>Mga link na ginawa ngayong araw: <b>"+(l.linksIssued||0)+"</b> · races: <b>"+(l.roundsUsed||0)+"</b></small>";
+  const w=l.wager||{};
+  const odds=CONF.prizes.map(p=>peso(p.amt)+" ("+p.p+"%)").join(" · ");
+  ob.innerHTML="<strong>Detalye</strong>"+(l.missing&&l.missing.length?"<p>Kulang pa: "+l.missing.map(esc).join(" at ")+"</p>":"")+"<p>Turnover: "+(w.bonus?"bonus <b>"+peso(w.bonus)+"</b> · "+peso(w.done)+" / "+peso(w.need)+" pa":"wala")+" · cleared "+peso(w.cleared||0)+"</p><p>Mga bonus: "+(l.hist&&l.hist.length?l.hist.slice(0,5).map(h=>esc(h.day)+" "+peso(h.amount)+(h.cleared?" ✓":"")).join(", "):"wala pa")+"</p>"+(c&&c.status==="open"?(l.betOverride?"<p style=\"color:var(--teal)\"><b>✓ Race enabled ng admin</b> (bet check skipped para sa round na ito)"+(l.betOverrideNote?" — "+esc(l.betOverrideNote):"")+" <button type=\"button\" class=\"linkbtn\" onclick=\"enableSpin(false)\">Undo</button></p>":(!l.betOk?"<p><button type=\"button\" id=\"enableSpinBtn\" onclick=\"enableSpin(true)\">Enable race (skip bet check)</button><br><small>Gamitin lang kung na-verify sa backoffice na abot na ang turnover pero hindi pa nagsi-sync. Isang round lang; deposit, oras at budget ay chine-check pa rin.</small></p>":"")):"")+"<p class='small'>Server time "+esc(l.serverTime)+" · premyo (cosmetic ang kalesa): "+odds+"</p>";
+  $("makeLink").disabled=!!l.capped;
+  $("plink").textContent=playerLink();
+}
+function flashBtn(btn,txt){const o=btn.textContent;btn.textContent=txt;setTimeout(()=>btn.textContent=o,1500)}
+async function copyText(t,btn){try{await navigator.clipboard.writeText(t);flashBtn(btn,"Copied")}catch(e){const r=document.createRange();r.selectNodeContents($("plink"));const s=getSelection();s.removeAllRanges();s.addRange(r);flashBtn(btn,"Selected")}}
+if(mode==="admin"){
+  $("admin").hidden=false;$("previewLabel").hidden=false;
+  async function loadCap(){const r=await api("/api/cap");if(r.ok){capState=r.j;renderCap()}}
+  async function doLookup(){const a=$("acct").value.trim();if(!a)return;$("aMsg").textContent="Hinahanap…";const r=await api("/api/lookup?account="+encodeURIComponent(a));$("aMsg").textContent=r.ok?"":(r.j.error||"Error");look=r.ok?r.j:null;renderLookup();loadCap()}
+  async function makeLink(fresh){if(!look||!look.found)return;$("aMsg").textContent="Gumagawa ng link…";const r=await api("/api/link",{method:"POST",body:JSON.stringify({account:look.account,fresh:!!fresh})});if(!r.ok){$("aMsg").textContent=r.j.msg||r.j.error||"Error";loadCap();return}look=Object.assign({found:true},r.j);renderLookup();loadLinksToday();$("aMsg").textContent=fresh?"Bagong link. Pareho pa rin ang goal — nakatali ito sa account, hindi sa link.":"Handa na ang link."}
+  window.enableSpin=async function(on){if(!look||!look.found)return;let note="";
+    if(on){if(!confirm("I-enable ang race ni "+look.account+" kahit kulang ang synced turnover? (para sa round na ito lang)"))return;
+      note=prompt("Dahilan / na-check sa backoffice (hal. 'BO turnover 1,992'):","");if(note===null)return}
+    else if(!confirm("Alisin ang race override ni "+look.account+"?"))return;
+    $("aMsg").textContent="Sine-save…";
+    const r=await api("/api/enable-spin",{method:"POST",body:JSON.stringify({account:look.account,enable:!!on,note})});
+    if(!r.ok){$("aMsg").textContent=r.j.msg||r.j.error||"Error";return}
+    look=Object.assign({found:true},r.j);renderLookup();$("aMsg").textContent=on?"Naka-enable na ang race. Puwede nang mag-race ang player.":"Inalis ang override."};
+  async function setCap(){const v=parseInt($("capInput").value,10);if(!(v>=0)){$("capMsg").textContent="Ilagay ang bagong budget (whole number).";return}if(!confirm("Gawing "+peso(v)+" ang daily budget ngayong araw?"))return;const r=await api("/api/cap",{method:"POST",body:JSON.stringify({dailyCap:v})});$("capMsg").textContent=r.ok?"Na-update ang budget ngayong araw.":(r.j.msg||r.j.error||"Error");if(r.ok){capState=r.j;renderCap();$("capInput").value="";if(look&&look.found)doLookup()}}
+  function unlockAdmin(){
+    $("adminGate").hidden=true;$("adminBody").hidden=false;
+    $("lookupBtn").onclick=doLookup;$("acct").addEventListener("keydown",e=>{if(e.key==="Enter")doLookup()});
+    $("makeLink").onclick=()=>makeLink(false);
+    $("newLink").onclick=()=>makeLink(true);
+    $("capBtn").onclick=setCap;
+    $("stopBtn").onclick=toggleStop;
+    $("linksRefreshBtn").onclick=loadLinksToday;
+    $("copyLink").onclick=()=>copyText(playerLink(),$("copyLink"));
+    $("copyMsg").onclick=()=>{if(!playerLink()){$("aMsg").textContent="Gumawa muna ng link.";return}copyText(BRAND.script()+"\n\n🔗 Play here: "+playerLink(),$("copyMsg"))};
+    renderLookup();loadCap();loadLinksToday();
+  }
+  if(adminToken){unlockAdmin()}
+  else{
+    $("adminGate").innerHTML="<span>Kailangan ng password para dito. Tanungin ang supervisor para sa password.</span><div style='display:flex;gap:8px;margin-top:8px'><input class='inp' type='password' id='adminPass' placeholder='Password' autocomplete='off' style='max-width:200px'><button class='btn small' id='adminPassGo' type='button'>Unlock</button></div><p id='adminPassErr' style='color:var(--bad);margin:6px 0 0'></p>";
+    const tryUnlock=async()=>{
+      const r=await fetch("/api/admin-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("adminPass").value})});
+      if(r.ok){const j=await r.json();adminToken=j.token;try{sessionStorage.setItem("cg-admin-token",adminToken)}catch(e){}unlockAdmin()}
+      else{$("adminPassErr").textContent="Mali ang password."}
+    };
+    $("adminPassGo").onclick=tryUnlock;
+    $("adminPass").addEventListener("keydown",e=>{if(e.key==="Enter")tryUnlock()});
+  }
+}
+
+/* ---------- boot ---------- */
+(async function boot(){
+  renderHours();
+  try{const r=await fetch("/api/config");if(r.ok)CONF=await r.json()}catch(e){}
+  renderHours();
+  if(CONF.cabins&&CONF.cabins!==N)buildGondolas(CONF.cabins);
+  if(mode!=="player"){$("demoTag").hidden=false;$("who").innerHTML=`Para kay <b>Juan</b> 🎉 <span class="gid">demo</span>`}
+  refresh();
+})();
+
+</script>
+</body>
+</html>

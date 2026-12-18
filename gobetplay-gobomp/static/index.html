@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>GoBomp</title>
+<meta name="claude:search" content="GoBomp by GoBetPlay: a turn-based artillery tank game in the browser, in the style of 90s and 2000s classics like Gunbound and Worms. Players take turns setting the barrel angle and shot power, read the wind, and blast craters into the hills to destroy the rival tank. Cartoon tanks on sunset hills, three shot types, versus the CPU or two players on one device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+<canvas id="cv"></canvas>
+
+
+<div id="hud" hidden>
+  <div class="tb">
+    <div class="side"><div class="pc" id="pc0"><div class="nm"><b id="n0">-</b><span id="hv0">1000</span></div><div class="hp"><i id="h0"></i></div><div class="bf" id="bf0"></div></div><div class="pc" id="pc2"><div class="nm"><b id="n2">-</b><span id="hv2">1000</span></div><div class="hp"><i id="h2"></i></div><div class="bf" id="bf2"></div></div></div>
+    <div class="md">
+      <img class="hlogo" src="assets/gobetplay-logo.png" alt="GoBetPlay">
+      <div class="wind"><span>Wind</span><svg id="warr" viewBox="0 0 34 16"><path d="M2 8h24M20 2l8 6-8 6" stroke="#ffd34d" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="wv">0</b></div>
+      <div class="g"><div class="clk" id="clk" title="Battle time left">2:00</div><div class="tmr" id="tm">30</div><div class="peso" id="peso" title="Your hit rewards this game">₱0</div><button id="mute">Sound: on</button></div>
+    </div>
+    <div class="side"><div class="pc r" id="pc3"><div class="nm"><b id="n3">-</b><span id="hv3">1000</span></div><div class="hp"><i id="h3"></i></div><div class="bf" id="bf3"></div></div><div class="pc r" id="pc1"><div class="nm"><b id="n1">-</b><span id="hv1">1000</span></div><div class="hp"><i id="h1"></i></div><div class="bf" id="bf1"></div></div></div>
+  </div>
+  <div class="bt" id="bt">
+    <div class="joy" id="joy" aria-label="Joystick: left and right to move, up and down to aim">
+      <svg class="jr" viewBox="0 0 100 100"><path d="M8 50A42 42 0 0 1 92 50" fill="rgba(255,200,61,.10)" stroke="rgba(255,200,61,.45)" stroke-width="1.5"/><line id="jline" x1="50" y1="50" x2="88" y2="50" stroke="#ffd34d" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 4"/><g stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round"><path d="M6 50h6M88 50h6M50 6v6M19 19l4 4M81 19l-4 4"/></g><text x="50" y="74" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.55)" font-family="Nunito,sans-serif" font-weight="800">AIM</text></svg>
+      <div class="knob" id="knob"></div>
+    </div>
+    <div class="st"><div class="mv"><button class="mb" id="bl" aria-label="Drive left"><svg viewBox="0 0 20 20"><path d="M14 3 5 10l9 7z"/></svg></button><button class="mb" id="br" aria-label="Drive right"><svg viewBox="0 0 20 20"><path d="m6 3 9 7-9 7z"/></svg></button></div><div class="fu">Fuel<div><i id="fu"></i></div></div></div>
+    <div class="ag"><b id="av">45°</b><small>Angle</small></div>
+    <div class="pw"><div class="bar"><i id="pf"></i><u></u><s id="pl"></s></div><small id="pwl">Power · last shot: 0</small></div>
+    <div class="g">
+      <button class="wb on" data-w="0">1<small>Shot</small></button>
+      <button class="wb" data-w="1">2<small>Triple</small></button>
+      <button class="wb" data-w="2" id="ssb">SS<small>Super</small></button>
+    </div>
+    <button id="fire">FIRE</button>
+  </div>
+  <div class="camb"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zc" aria-label="Recenter camera"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  <div id="ban"></div>
+  <div id="tele" hidden></div>
+  <div id="pick" hidden><div class="pkc"><b class="big" id="pkt">Nice hit!</b><span class="pks2">Choose a reward</span>
+   <div class="pkr">
+    <button class="rw" data-r="multi"><i class="ic" style="--c:#ff8a2e"><svg viewBox="0 0 64 64"><defs><linearGradient id="mb1" x1="0" x2="1"><stop offset="0" stop-color="#7a4a0a"/><stop offset=".3" stop-color="#ffe08a"/><stop offset=".55" stop-color="#e2a52c"/><stop offset="1" stop-color="#6a3e08"/></linearGradient><linearGradient id="ms1" x1="0" x2="1"><stop offset="0" stop-color="#2f3542"/><stop offset=".35" stop-color="#d6dce6"/><stop offset="1" stop-color="#262b36"/></linearGradient><radialGradient id="mf1" cx=".5" cy=".6" r=".55"><stop offset="0" stop-color="#fff2b0"/><stop offset=".4" stop-color="#ff9a2a" stop-opacity=".8"/><stop offset="1" stop-color="#ff4a12" stop-opacity="0"/></radialGradient><g id="msh"><path d="M-6 -12c0-8 3-13 6-16 3 3 6 8 6 16z" fill="url(#ms1)" stroke="#161820" stroke-width="1.8" stroke-linejoin="round"/><rect x="-6" y="-12" width="12" height="3.5" fill="#4a2c08" stroke="#161820" stroke-width="1.6"/><rect x="-6" y="-8.5" width="12" height="18" fill="url(#mb1)" stroke="#161820" stroke-width="1.8"/><rect x="-7.5" y="9.5" width="15" height="4" rx="1.2" fill="url(#mb1)" stroke="#161820" stroke-width="1.6"/><rect x="-3" y="-7" width="2" height="15" fill="#fff" opacity=".5"/></g></defs><ellipse cx="32" cy="50" rx="26" ry="12" fill="url(#mf1)"/><use href="#msh" transform="translate(16 38) rotate(-24)"/><use href="#msh" transform="translate(48 38) rotate(24)"/><use href="#msh" transform="translate(25 34) rotate(-8)"/><use href="#msh" transform="translate(39 34) rotate(8)"/></svg></i><b>Multi Shot</b><small>Next shot splits into 4</small></button>
+    <button class="rw" data-r="big"><i class="ic" style="--c:#b07bff"><svg viewBox="0 0 64 64"><defs><linearGradient id="gt1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d9ff"/><stop offset=".3" stop-color="#a77bff"/><stop offset="1" stop-color="#5a2fb0"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".9"><path d="M5 15V5h10M59 15V5H49M5 49v10h10M59 49v10H49"/></g><path d="M32 22v-6m-4 3 4-4 4 4" stroke="#d6bfff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="44" width="40" height="10" rx="5" fill="#2b2b38" stroke="#161820" stroke-width="2"/><g fill="#9a9db4" stroke="#161820" stroke-width="1.2"><circle cx="18" cy="49" r="3"/><circle cx="26" cy="49" r="3"/><circle cx="34" cy="49" r="3"/><circle cx="42" cy="49" r="3"/><circle cx="48" cy="49" r="2.6"/></g><path d="M11 44h42l-3-6-5-5H19l-5 4z" fill="url(#gt1)" stroke="#161820" stroke-width="2" stroke-linejoin="round"/><path d="M33 31l16-9" stroke="#161820" stroke-width="6" stroke-linecap="round"/><path d="M33 31l16-9" stroke="#cfd4e2" stroke-width="3.2" stroke-linecap="round"/><path d="M23 33a9 9 0 0 1 18 0z" fill="url(#gt1)" stroke="#161820" stroke-width="2" stroke-linejoin="round"/><path d="M26 28a5 2 0 0 1 6-2" stroke="#fff" stroke-width="1.6" fill="none" opacity=".7"/></svg></i><b>Giant</b><small>Grow big, shrug off the next hit</small></button>
+    <button class="rw" data-r="tele"><i class="ic" style="--c:#c77bff"><svg viewBox="0 0 64 64"><defs><radialGradient id="tp1" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d69bff"/><stop offset=".7" stop-color="#7a2fe0"/><stop offset="1" stop-color="#2a0a5a"/></radialGradient></defs><ellipse cx="32" cy="34" rx="25" ry="25" fill="url(#tp1)" stroke="#161820" stroke-width="2.5"/><g fill="none" stroke="#fff" stroke-linecap="round" opacity=".85"><path d="M32 16a18 18 0 0 1 17 21" stroke-width="2.6"/><path d="M48 44a18 18 0 0 1-26 3" stroke-width="2.6"/><path d="M17 38a18 18 0 0 1 9-20" stroke-width="2.6"/><path d="M32 24a10 10 0 0 1 9 13" stroke-width="2"/><path d="M38 42a10 10 0 0 1-14-4" stroke-width="2"/></g><circle cx="32" cy="34" r="5" fill="#fff"/><g fill="#fff"><circle cx="9" cy="12" r="1.8"/><circle cx="55" cy="10" r="1.4"/><circle cx="57" cy="56" r="1.8"/><path d="M50 22l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/></g></svg></i><b>Teleport</b><small>Pick a new spot, even a tower</small></button>
+   </div><div class="pkb"><i id="pkbar"></i></div></div></div>
+  <div id="rot" hidden>Turn your phone sideways for a bigger view</div>
+</div>
+
+
+<div id="menu" class="ov">
+  <div class="card mc">
+   <div class="cl">
+    <img class="mlogo" src="assets/gobetplay-logo.png" alt="GoBetPlay">
+    <h1>GoBomp</h1>
+    <canvas id="show" width="640" height="300" aria-label="Your character on display"></canvas><div id="stats"></div>
+    <div id="pinfo"></div>
+    <label id="agreeRow"><input type="checkbox" id="agree"><span>I agree to the GoBomp <button type="button" id="tncLink">Terms &amp; Conditions</button> · <button type="button" id="mechLink">Mechanics</button></span></label>
+    <button class="go" id="go">Start</button>
+    <p class="help">Point the joystick to aim and hold FIRE for power. Drag to look around, pinch to zoom. Hit the enemy to pick a reward: Multi Shot, Giant or Teleport. 4 tanks battle it out; the last one standing wins.</p><table class="ptab" id="ptab" aria-label="Hit reward chances"></table>
+   </div>
+   <div class="cr">
+    <div class="pks">
+      <div class="pk"><span class="lbl" id="pkl0">Select your character</span><div class="tks" id="tk0"></div><span class="lbl">Skin</span><div class="sks" id="sk0"></div><span class="lbl">Driver</span><div class="drs" id="dr0"></div></div>
+      <div class="pk" id="pk1" hidden><span class="lbl">P2 mobile</span><div class="tks" id="tk1"></div><span class="lbl">Skin</span><div class="sks" id="sk1"></div><span class="lbl">Driver</span><div class="drs" id="dr1"></div></div>
+    </div>
+   </div>
+  </div>
+</div>
+
+<div id="intro" class="ov" hidden>
+  <div class="card ic2">
+    <div class="ih big">Battle Lineup</div>
+    <div class="irow" id="irow"></div>
+    <div class="icd big" id="icd">3</div>
+    <div class="isk">Tap to skip</div>
+  </div>
+</div>
+<div id="end" class="ov" hidden>
+  <div class="card">
+    <img class="mlogo sm" src="assets/gobetplay-logo.png" alt="GoBetPlay">
+    <h1 id="ew">You win!</h1>
+    <p class="sub" id="es"></p>
+    <div class="row"><button class="go" id="again">Play again</button><button class="opt" id="tomenu">Menu</button></div>
+  </div>
+</div>
+<div id="info" hidden><div class="ibox">
+  <div class="tabs"><button type="button" id="tabM">Mechanics</button><button type="button" id="tabT">Terms &amp; Conditions</button></div>
+  <div id="mechBox"><h2>Mechanics</h2><p id="mechOffer" class="moff"></p><ol id="mechSteps"></ol></div>
+  <div id="tncBox"><h2>Terms &amp; Conditions</h2><ol id="tncSteps"></ol><p class="fin">By ticking the agreement box and playing, you accept these Terms &amp; Conditions.</p></div>
+  <button class="ab" id="infoClose" type="button">CLOSE</button>
+</div></div>
+<div id="jp" hidden><canvas id="confetti"></canvas><div class="jcard">
+  <p class="jt" id="jpTitle">YOU WON!</p><p class="js" id="jpSub"></p><p class="ja" id="jpAmt"></p>
+  <p class="jn">Recorded automatically — no screenshot needed. Credited the next day at 1:00 PM.</p>
+  <button class="ab" id="jpClose" type="button">CLAIM REWARD</button>
+</div></div>
+<section id="admin" hidden><div class="awrap">
+  <div class="atop"><img src="assets/gobetplay-logo.png" alt="GoBetPlay"><h2>GoBomp Admin</h2><span id="admWho"></span><button class="ab gh" id="logout" type="button" hidden>Log out</button></div>
+  <form id="admLogin" class="sec" novalidate>
+    <p class="hint">This needs the GoBomp admin password. Ask your supervisor.</p>
+    <label class="f"><span>Password</span><input class="inp" id="admPin" type="password" autocomplete="current-password"></label>
+    <p class="hint err" id="admErr" role="alert"></p>
+    <button class="ab" type="submit" id="admLoginBtn">Log in</button>
+  </form>
+  <div id="adminBody" hidden>
+    <p class="hint" id="dbNote"></p>
+    <div class="sec">
+      <h3>Make a player link</h3>
+      <p class="hint">Type the player's <b>username, user ID or in-game code</b>. The system reads their Success deposits and turnover for today straight from the GoBetPlay database. <b>Every ₱200 in deposits = 1 battle</b> (max 5/day); each battle unlocks after 1× turnover on any game.</p>
+      <div class="two">
+        <label class="f"><span>Player username / user ID</span><input class="inp" id="accInp" type="text" autocomplete="off" spellcheck="false"></label>
+        <label class="f fe"><button class="ab" id="lookupBtn" type="button">Check</button></label>
+      </div>
+      <div class="tb" id="aTier"></div>
+      <div class="row2" id="makeRow" hidden><button class="ab" id="makeLink" type="button">Make link</button></div>
+      <label class="f"><span>Player link</span><code id="plink">—</code></label>
+      <div class="row2"><button class="ab" id="copyLink" type="button" disabled>Copy link</button><button class="ab" id="copyMsg" type="button" disabled>Copy message + link</button><button class="ab gh" id="newLink" type="button">New link</button></div>
+      <p class="hint" id="aMsg"></p>
+      <p class="hint">Para sa giveaway: <a href="/free-link" target="_blank" rel="noopener">Promo free links →</a> (isang libreng laro, walang deposit o turnover)</p>
+    </div>
+    <div class="sec">
+      <h3>Daily budget</h3>
+      <p class="hint" id="capText">…</p>
+      <div class="two">
+        <label class="f"><span>New budget for today (₱)</span><input class="inp" id="capInput" type="number" min="0" step="100" inputmode="numeric"></label>
+        <label class="f fe"><button class="ab gh" id="capBtn" type="button">Raise budget</button></label>
+      </div>
+      <p class="hint" id="capMsg"></p>
+    </div>
+    <div class="sec danger">
+      <h3>Emergency stop</h3>
+      <p class="hint" id="stopText">…</p>
+      <div class="row2"><button class="ab stopb" id="stopBtn" type="button">STOP ALL</button></div>
+      <p class="hint">Blocks every new link and battle for all players until resumed.</p>
+    </div>
+    <div class="sec">
+      <h3>Links today</h3>
+      <div class="row2"><button class="ab gh" id="linksRefreshBtn" type="button">Refresh</button></div>
+      <div class="tw"><table><thead><tr><th>Player</th><th>Deposit</th><th>TO</th><th>Links</th><th>Battles</th><th>Won</th></tr></thead><tbody id="pRows"></tbody></table></div>
+      <p class="hint" id="pNote"></p>
+    </div>
+    <div class="sec">
+      <h3>Estimated formula (internal only)</h3>
+      <p class="hint">For admins only; players never see this. Change users or deposit to recalculate.</p>
+      <div class="two">
+        <label class="f"><span>Users</span><input class="inp" id="fxUsers" type="number" min="0" step="1" inputmode="numeric" value="1000"></label>
+        <label class="f"><span>Deposit per user (₱)</span><input class="inp" id="fxDep" type="number" min="0" step="1" inputmode="numeric" value="200"></label>
+      </div>
+      <div class="tw"><table><thead><tr><th>Prize</th><th>Probability</th><th>Users</th><th>Cost</th></tr></thead><tbody id="fxRows"></tbody></table></div>
+      <dl id="fxSum"></dl>
+    </div>
+  </div>
+  <button class="ab gh" id="admPreview" type="button">Preview the player view ↓</button>
+</div></section>
+</div>
+
+<script src="js/game.js"></script>
+</body>
+</html>
