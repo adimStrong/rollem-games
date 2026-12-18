@@ -624,22 +624,30 @@ def links_today():
     if not _valid_iso_date(date_to):
         date_to = t
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-        cur.execute("SELECT user_id, account, MAX(name) AS name, MAX(created_at) AS last_link_at, COUNT(*) AS links_issued "
-                    "FROM cg_sessions WHERE biz_date BETWEEN %s AND %s AND NOT free GROUP BY user_id, account", (date_from, date_to))
+        cur.execute("SELECT user_id, account, MAX(name) AS name, MAX(created_at) AS last_link_at, "
+                    "COUNT(*) FILTER (WHERE NOT free) AS links_issued, COUNT(*) FILTER (WHERE free) AS free_links "
+                    "FROM cg_sessions WHERE biz_date BETWEEN %s AND %s GROUP BY user_id, account", (date_from, date_to))
         players = {r["user_id"]: dict(r) for r in cur.fetchall()}
         if players:
-            cur.execute("SELECT user_id, COUNT(DISTINCT code) AS links, COUNT(*) AS rounds, "
-                        "COALESCE(SUM(amount_c) FILTER (WHERE status='paid'),0) AS won "
-                        "FROM cg_plays WHERE biz_date BETWEEN %s AND %s AND NOT free GROUP BY user_id", (date_from, date_to))
+            cur.execute("SELECT user_id, COUNT(DISTINCT code) FILTER (WHERE NOT free) AS links, "
+                        "COUNT(*) FILTER (WHERE NOT free) AS rounds, "
+                        "COALESCE(SUM(amount_c) FILTER (WHERE status='paid' AND NOT free),0) AS won, "
+                        "COUNT(*) FILTER (WHERE free) AS free_rounds, "
+                        "COALESCE(SUM(amount_c) FILTER (WHERE status='paid' AND free),0) AS free_won "
+                        "FROM cg_plays WHERE biz_date BETWEEN %s AND %s GROUP BY user_id", (date_from, date_to))
             for r in cur.fetchall():
                 if r["user_id"] in players:
-                    players[r["user_id"]].update(links=int(r["links"]), rounds=int(r["rounds"]), won=pesos(int(r["won"])))
+                    players[r["user_id"]].update(links=int(r["links"] or 0), rounds=int(r["rounds"] or 0), won=pesos(int(r["won"] or 0)),
+                                                 free_rounds=int(r["free_rounds"] or 0), free_won=pesos(int(r["free_won"] or 0)))
             platform.enrich_players(cur, players, date_from, date_to, DEP_FROM, DEP_TO, WAGER_CATS)
     rows = list(players.values())
     for r in rows:
         r.setdefault("links", 0)
         r.setdefault("rounds", 0)
         r.setdefault("won", 0)
+        r.setdefault("free_rounds", 0)
+        r.setdefault("free_won", 0)
+        r["free_links"] = int(r.get("free_links") or 0)
         r.setdefault("depAmount", 0)
         r.setdefault("depCount", 0)
         r.setdefault("turnover", 0)
