@@ -106,7 +106,7 @@ async function load(){
     const name=p.name&&p.name!==p.account?" <span style='color:var(--mute)'>("+esc(p.name)+")</span>":"";
     const gid=p.gameId?" <span style='color:var(--mute)'>"+esc(p.gameId)+"</span>":"";
     const fb=(p.free_rounds?" <span class='freeb'>FREE PLAY ×"+p.free_rounds+" · "+peso(p.free_won)+"</span>":(p.free_links?" <span class='freeb'>FREE LINK ×"+p.free_links+"</span>":""));
-    return "<tr><td>"+esc(p.account)+gid+name+fb+"</td><td>"+p.links+"</td><td>"+p.rounds+"</td><td>"+peso(p.won)+"</td><td>"+peso(p.depAmount)+"</td><td>"+(p.depCount||0)+"</td><td>"+peso(p.turnover)+"</td><td>"+esc(t)+"</td></tr>";
+    return "<tr><td>"+esc(p.account)+gid+name+fb+"</td><td>"+p.links+"</td><td>"+p.rounds+"</td><td>"+peso(p.won)+(p.free_won?" <span class='freeb'>+"+peso(p.free_won)+" free</span>":"")+"</td><td>"+peso(p.depAmount)+"</td><td>"+(p.depCount||0)+"</td><td>"+peso(p.turnover)+"</td><td>"+esc(t)+"</td></tr>";
   }).join("");
   $("tbl").hidden=false;
   $("updatedAt").textContent="Last updated: "+new Date().toLocaleTimeString("en-PH",{timeZone:"Asia/Manila"});
