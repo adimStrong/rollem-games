@@ -135,6 +135,9 @@ CONFIG = {
     "maxPrize": MAX_PRIZE, "minPrize": MIN_PRIZE,
 }
 CONFIG.update({"milestones": [{"every": n, "amt": a} for n, a in MILESTONES], "maxWin": MAX_WIN})
+# custom player-link domain (JD 2026-12-18): when set, the admin page builds links on this base
+# instead of wherever the admin happened to open the page (e.g. https://play.<brand-domain>)
+CONFIG.update({"linkBase": os.environ.get("LINK_BASE", "").rstrip("/")})
 
 
 # ---------------------------------------------------------------- helpers
