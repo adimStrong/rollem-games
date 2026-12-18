@@ -971,7 +971,7 @@ async function make(force){
     if(r.j.needForce)$("force").classList.remove("hide");
     return}
   $("force").classList.add("hide");
-  const link=location.origin+"/#"+r.j.code;
+  const link=("__LINKBASE__"||location.origin)+"/#"+r.j.code;
   $("msg").className="msg ok";
   $("msg").textContent="Link ready for "+(r.j.name||r.j.account)+" \u00b7 TG @"+r.j.tg
     +(r.j.verified===false?" \u00b7 UNVERIFIED account":"");
@@ -1006,7 +1006,8 @@ def free_link_page():
     """Uniform admin page for promo free links. Lives here rather than in each game's bespoke
     index.html so one implementation serves every game and the game UI is never touched."""
     html = (FREE_LINK_PAGE.replace("__GAME__", GAME_NAME)
-            .replace("__BRAND__", BRAND_LABEL))
+            .replace("__BRAND__", BRAND_LABEL)
+            .replace("__LINKBASE__", CONFIG.get("linkBase", "")))
     return _nostore(app.response_class(html, mimetype="text/html"))
 
 
