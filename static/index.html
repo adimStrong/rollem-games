@@ -1492,7 +1492,7 @@ function renderAdmin(){
     +'<li>Used <b>'+(ALOOK.playsUsed||0)+'</b> of <b>'+(ALOOK.playsTotal||0)+'</b> · ready to play: <b>'+(ALOOK.ready?'YES':'no')+'</b></li>'
     +((ALOOK.missing&&ALOOK.missing.length)?'<li>Not yet: '+ALOOK.missing.map(esc).join(' · ')+'</li>':'');
   if(ALOOK.code){
-    const url=location.href.split('#')[0]+'#'+ALOOK.code;
+    const url=(CONF.linkBase?CONF.linkBase+'/':location.href.split('#')[0])+'#'+ALOOK.code;
     $('admLast').innerHTML='<h4>Player link</h4><div class="linkrow"><code id="plink">'+esc(url)+'</code></div>'
       +'<div class="arow"><button type="button" id="cpLink">Copy link</button><button type="button" id="cpMsg">Copy message + link</button></div>';
     $('cpLink').onclick=()=>copyTxt(url,'Link copied.');
@@ -1557,7 +1557,7 @@ async function makeFreeLink(force){
       else{pMsgSet('Hindi ginawa ang link.')}
       return}
     pMsgSet((r.j&&(r.j.msg||r.j.error))||'Error');return}
-  const link=location.origin+'/#'+r.j.code;
+  const link=(CONF.linkBase?CONF.linkBase:location.origin)+'/#'+r.j.code;
   if($('pLink'))$('pLink').textContent=link;
   if($('pLinkField'))$('pLinkField').hidden=false;
   pMsgSet('Free link ready para kay '+(r.j.name||r.j.account)+' \u00b7 TG @'+r.j.tg
