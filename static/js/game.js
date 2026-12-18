@@ -394,9 +394,12 @@ let pendingPick=null,pickT=0,matchT=120,endWhy='';
 // On player links the SERVER draws the amount the moment the play starts (POST /api/play); the first
 // hit the player lands reveals it, later hits are damage only, and the battle result never changes the
 // amount — win or lose, the drawn bonus is already recorded. In demo/admin the draw happens here with
-// the same weights and nothing is recorded. 0% tiers are display-only, like the fleet's 777 rungs.
+// the DISPLAYED weights and nothing is recorded.
+// WEIGHTS below are the PLAYER-FACING chances (and demo draws) only — marketing display, JD
+// 2026-12-18: "don't show 0". The REAL draw lives in the server PRIZES env: 8.88 90% / 18.88 10%,
+// 88.8/188/288 weight 0 (never drawn) — same pattern as Sack Race's 888 at displayed 5%, real 0%.
 const PRIZES =[8.88,18.88,88.8,188,288];
-const WEIGHTS=[90,  10,   0,   0,  0];
+const WEIGHTS=[60,  25,   9,   4,  2];
 const GAME_CAP=288;
 let gameAmt=0,revealed=false;   // this battle's prize, and whether a hit has shown it yet
 if(WEIGHTS.reduce((a,b)=>a+b,0)!==100)console.warn('GoBomp: WEIGHTS should add up to 100');
