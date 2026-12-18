@@ -180,6 +180,11 @@ def init_db():
         cur.execute("ALTER TABLE wins ADD COLUMN IF NOT EXISTS claimed_at BIGINT")
         cur.execute("ALTER TABLE wins ADD COLUMN IF NOT EXISTS revoked BOOLEAN NOT NULL DEFAULT FALSE")
         cur.execute("ALTER TABLE wins ADD COLUMN IF NOT EXISTS revoked_at BIGINT")
+        # FREE PLAY remark (JD 2026-12-08): promo free-link wins are flagged so every report can mark
+        # them. Games post promo:true since 2026-11-16; older rows are backfilled by the free-code
+        # shape <acct>-f<4 hex> (regular codes end in exactly 4 hex, free in f+4 — no overlap).
+        cur.execute("ALTER TABLE wins ADD COLUMN IF NOT EXISTS promo BOOLEAN NOT NULL DEFAULT FALSE")
+        cur.execute("UPDATE wins SET promo=TRUE WHERE promo=FALSE AND code ~ '-f[0-9a-f]{4}$'")
         cur.execute("ALTER TABLE wins ADD COLUMN IF NOT EXISTS done BOOLEAN NOT NULL DEFAULT FALSE")
         cur.execute("ALTER TABLE wins ADD COLUMN IF NOT EXISTS done_at BIGINT")
         cur.execute("ALTER TABLE wins ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT ''")
@@ -234,11 +239,12 @@ def record_win():
         # Rejected, not stored: the static games' day/window rule, re-checked server-side.
         return jsonify({"error": why}), 400
 
+    promo = bool(payload.get("promo"))
     with db() as conn, conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO wins (brand, game, player_name, code, amount, link, created_at) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s)",
-            (brand, game, name, code, amount, link, int(time.time() * 1000)),
+            "INSERT INTO wins (brand, game, player_name, code, amount, link, created_at, promo) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+            (brand, game, name, code, amount, link, int(time.time() * 1000), promo),
         )
     return jsonify({"ok": True})
 
@@ -318,11 +324,11 @@ def export_wins_csv():
 
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["id", "date_ph", "brand", "game", "player_name", "code", "amount", "link", "status", "note"])
+    writer.writerow(["id", "date_ph", "brand", "game", "player_name", "code", "amount", "link", "status", "note", "remark"])
     for r in rows:
         status_label = _status_of(r)
         date_ph = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(r["created_at"] / 1000 + 8 * 3600))
-        writer.writerow([r["id"], date_ph, r["brand"], r["game"], r["player_name"], r["code"], r["amount"], r["link"], status_label, r["note"]])
+        writer.writerow([r["id"], date_ph, r["brand"], r["game"], r["player_name"], r["code"], r["amount"], r["link"], status_label, r["note"], "FREE PLAY" if r.get("promo") else ""])
 
     filename = "wins-" + time.strftime("%Y%m%d-%H%M%S", time.gmtime(time.time() + 8 * 3600)) + ".csv"
     return Response(
@@ -514,14 +520,14 @@ def brand_report_api(brand, token):
     date_range_clauses(request.args, clauses, params)
     where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-        cur.execute(f"SELECT id, brand, game, player_name, code, amount, created_at, claimed, done, revoked, note FROM wins {where} "
+        cur.execute(f"SELECT id, brand, game, player_name, code, amount, created_at, claimed, done, revoked, note, promo FROM wins {where} "
                     "ORDER BY created_at DESC LIMIT 5000", params)
         rows = cur.fetchall()
     wins = []
     for r in rows:
         wins.append({"id": r["id"], "brand": r["brand"], "label": BRAND_LABELS.get(r["brand"], r["brand"]), "game": r["game"],
                      "player_name": r["player_name"], "code": r["code"], "amount": r["amount"],
-                     "at": r["created_at"], "status": _status_of(r), "note": r["note"]})
+                     "at": r["created_at"], "status": _status_of(r), "note": r["note"], "promo": bool(r["promo"])})
     totals = _totals(wins)
     if brand == ALL_REPORT:
         by_brand = []
