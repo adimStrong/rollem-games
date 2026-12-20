@@ -37,7 +37,11 @@ BRANDS = [
     {"key": "pots",       "label": "POTS",         "game": "Pearl Mine",         "kind": "cg3",    "url": "https://pots-production-f9dd.up.railway.app"},
     {"key": "tamasa",     "label": "Tamasa",       "game": "Swerte Lights",      "kind": "cg3",    "url": "https://tamasa-production.up.railway.app"},
     {"key": "winforlife", "label": "Win For Life", "game": "Spin For Life",      "kind": "cg3",    "url": "https://winforlife-production.up.railway.app"},
-    {"key": "rollem",     "label": "Roll'em",      "game": "Roll It",            "kind": "cg3",    "url": "https://rollem-production.up.railway.app"},
+    {"key": "rollem",     "label": "Roll'em",      "game": "Roll It",            "kind": "cg3",    "url": "https://rollem-production.up.railway.app", "game_filter": ""},
+    # Roll'em runs TWO games on one service with a SHARED entry pool (cg_plays.game: '' = Roll It,
+    # 'chad' = Chad Smash). Split rows (JD 2026-12-20): plays/wins are filtered per game; the shared
+    # links/sessions and the shared daily cap stay on the Roll It row so nothing double-counts.
+    {"key": "rollem_chad", "label": "Roll'em Chad", "game": "Chad Smash",        "kind": "cg3",    "url": "https://rollem-production.up.railway.app/chad/", "dsn_env": "ROLLEM", "game_filter": "chad", "fixed_game": True},
     # gspot + t2b moved from the static pages to the cg3 backend on 2026-11-11/12 (home PC); gobetplay = GoBet Race, cg3.
     # A cg3 brand whose DSN_<KEY> is not set falls back to the ledger (wins only) when LEDGER_REPORT_<KEY> / DSN_LEDGER exists.
     {"key": "gspot",      "label": "GameSpot",     "game": "Power-Up Cards",     "kind": "cg3",    "url": "https://gspot-production.up.railway.app"},
@@ -72,28 +76,38 @@ def _q(dsn, sql, args=()):
 
 
 def game_days(brand, dsn):
-    """{biz_date: row} for a cg3 or fw2 game straight from its own tables."""
+    """{biz_date: row} for a cg3 or fw2 game straight from its own tables.
+
+    brand["game_filter"]: None = all plays (single-game brands); '' = the service's base game;
+    'chad' = Chad Smash. Sessions are shared between a service's games, so only the base row
+    carries links — the chad row reports links as None ("not tracked"), like the ledger games."""
+    gf = brand.get("game_filter")
     days = {}
-    for r in _q(dsn, "SELECT biz_date, COUNT(*) AS links, COUNT(DISTINCT user_id) AS linked "
-                     "FROM cg_sessions WHERE biz_date >= %s GROUP BY 1", (SINCE,)):
-        d = days.setdefault(r["biz_date"], _row())
-        d["links"], d["linked"] = int(r["links"]), int(r["linked"])
+    if gf != "chad":
+        for r in _q(dsn, "SELECT biz_date, COUNT(*) AS links, COUNT(DISTINCT user_id) AS linked "
+                         "FROM cg_sessions WHERE biz_date >= %s GROUP BY 1", (SINCE,)):
+            d = days.setdefault(r["biz_date"], _row())
+            d["links"], d["linked"] = int(r["links"]), int(r["linked"])
     # cg3 games keep plays in cg_plays (amount_c centavos); the GoPyesta Lucky Ferris Wheel (fw2) keeps its spins in
     # fw_spins (amount pesos, status 'open' = cabin picked but not yet spun, 'paid' = spun and prize awarded).
     table, amount, paid = ("cg_plays", "amount_c/100.0", "status='paid'") if brand["kind"] == "cg3" else ("fw_spins", "amount", "status='paid'")
+    gclause, gargs = ("", ()) if gf is None else (" AND COALESCE(game,'')=%s", (gf,))
     rows = _q(dsn, f"SELECT biz_date, COUNT(*) AS plays, COUNT(DISTINCT user_id) AS played, "
                    f"COALESCE(SUM({amount}),0) AS won, COUNT(DISTINCT user_id) FILTER (WHERE {amount} > 0) AS winners, "
                    f"COALESCE(SUM(CASE WHEN seen > 0 THEN 1 ELSE 0 END),0) AS seen, "
                    f"COALESCE(SUM({amount}) FILTER (WHERE cleared_at IS NOT NULL),0) AS cleared "
-                   f"FROM {table} WHERE {paid} AND biz_date >= %s GROUP BY 1", (SINCE,))
+                   f"FROM {table} WHERE {paid} AND biz_date >= %s{gclause} GROUP BY 1", (SINCE,) + gargs)
     deps = _q(dsn, f"SELECT biz_date, COALESCE(SUM(dep),0) AS dep FROM (SELECT biz_date, user_id, MAX(dep) AS dep "
-                   f"FROM {table} WHERE {paid} AND biz_date >= %s GROUP BY 1,2) x GROUP BY 1", (SINCE,))
+                   f"FROM {table} WHERE {paid} AND biz_date >= %s{gclause} GROUP BY 1,2) x GROUP BY 1", (SINCE,) + gargs)
     for r in deps:
         days.setdefault(r["biz_date"], _row())["dep"] = float(r["dep"])
     for r in rows:
         d = days.setdefault(r["biz_date"], _row())
         d.update(plays=int(r["plays"]), played=int(r["played"]), won=float(r["won"]),
                  winners=int(r["winners"]), seen=int(r["seen"]), cleared=float(r["cleared"]))
+    if gf == "chad":
+        for d in days.values():
+            d["links"] = d["linked"] = None
     return days
 
 
@@ -157,11 +171,15 @@ def build():
         item = {k: b[k] for k in ("key", "label", "game", "kind", "url")}
         item["report_url"] = REPORT_URLS.get(b["key"], "")
         item["config"] = game_config(b)
-        if item["config"].get("game"):
+        if b.get("fixed_game"):
+            # second game on a shared service: /api/config reports the base game's name, and the
+            # daily cap is shared — show the cap meter on the base row only.
+            item["config"] = {k: v for k, v in item["config"].items() if k != "cap"}
+        elif item["config"].get("game"):
             item["game"] = item["config"]["game"]
         try:
-            dsn = os.environ.get("DSN_" + b["key"].upper(), "")
-            ledger_ok = bool(os.environ.get("DSN_LEDGER") or os.environ.get("LEDGER_REPORT_" + b["key"].upper()))
+            dsn = os.environ.get("DSN_" + b.get("dsn_env", b["key"]).upper(), "")
+            ledger_ok = not b.get("game_filter") and bool(os.environ.get("DSN_LEDGER") or os.environ.get("LEDGER_REPORT_" + b["key"].upper()))
             if b["kind"] == "ledger" or (not dsn and ledger_ok):
                 days = ledger_days(b)
                 item["kind"] = "ledger"          # wins only on this source; the page says links are not tracked
