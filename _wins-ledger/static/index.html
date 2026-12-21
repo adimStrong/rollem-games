@@ -28,6 +28,7 @@ th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:11px;le
 tr:hover td{background:#1c2029}
 .amt{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
 .brand-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#242938;font-size:11px;font-weight:600}
+.game-tag{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:999px;background:#1d3140;color:#6ec1ff;font-size:10.5px;font-weight:600}
 .link{color:var(--accent);text-decoration:none;font-size:12px}
 .link:hover{text-decoration:underline}
 .empty{color:var(--muted);text-align:center;padding:30px}
@@ -165,9 +166,11 @@ function escQ(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;"
 
 function render(wins){
   $("loadingMsg").hidden=true;
+  // A brand can run more than one game (Roll'em: Roll It + Chad Smash) — tag the game on those rows
+  const brandGames={};wins.forEach(w=>{if(w.game)(brandGames[w.brand]=brandGames[w.brand]||new Set()).add(w.game)});
   $("rows").innerHTML=wins.map(w=>
     "<tr><td>"+fmtDate(w.created_at)+"</td>"+
-    "<td><span class='brand-tag'>"+(BRAND_LABEL[w.brand]||w.brand)+"</span></td>"+
+    "<td><span class='brand-tag'>"+(BRAND_LABEL[w.brand]||w.brand)+"</span>"+((brandGames[w.brand]&&brandGames[w.brand].size>1&&w.game)?"<span class='game-tag'>"+escQ(w.game)+"</span>":"")+"</td>"+
     "<td>"+(w.player_name||"—")+"</td>"+
     "<td class='amt'>₱"+(w.amount%1?Number(w.amount).toFixed(2):w.amount)+"</td>"+
     "<td>"+(w.link?"<a class='link' href='"+w.link+"' target='_blank' rel='noopener'>"+w.code+"</a>":w.code)+"</td>"+
