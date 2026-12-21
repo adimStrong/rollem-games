@@ -87,7 +87,10 @@ async function load(){
   $("status").textContent="";
   const t=j.totals||{};
   $("totals").hidden=false;
-  $("totals").innerHTML="<span><b>"+(t.players||0)+"</b> players</span><span><b>"+(t.wins||0)+"</b> wins</span><span><b>"+peso(t.amount)+"</b> total won</span>"+(t.revoked?"<span><b>"+t.revoked+"</b> revoked (not counted)</span>":"");
+  // Per-game split when the brand runs more than one game (Roll'em: Roll It + Chad Smash)
+  const byGame={};wins.forEach(w=>{if(w.status==="revoked")return;const g=w.game||"—";(byGame[g]=byGame[g]||{n:0,amt:0});byGame[g].n++;byGame[g].amt+=Number(w.amount)||0});
+  const split=Object.keys(byGame).length>1?Object.keys(byGame).sort().map(g=>"<span><b>"+esc(g)+":</b> "+byGame[g].n+" wins · "+peso(byGame[g].amt)+"</span>").join(""):"";
+  $("totals").innerHTML="<span><b>"+(t.players||0)+"</b> players</span><span><b>"+(t.wins||0)+"</b> wins</span><span><b>"+peso(t.amount)+"</b> total won</span>"+(t.revoked?"<span><b>"+t.revoked+"</b> revoked (not counted)</span>":"")+split;
   $("tbody").innerHTML=wins.map(w=>{
     const when=new Date(Number(w.at)).toLocaleString("en-PH",{timeZone:"Asia/Manila",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
     const who=(w.player_name?esc(w.player_name):"")+(w.code?" <span class='mono'>"+esc(w.code)+"</span>":"");

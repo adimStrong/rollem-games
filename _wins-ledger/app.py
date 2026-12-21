@@ -538,7 +538,9 @@ def brand_report_api(brand, token):
                              **_totals(bw)})
         return jsonify({"brand": ALL_REPORT, "label": "All sites", "game": "", "wins": wins, "totals": totals,
                         "by_brand": by_brand, "brands": {b: BRAND_LABELS.get(b, b) for b in VALID_BRANDS}})
-    game = wins[0]["game"] if wins else ""
+    # A brand can run more than one game (Roll'em: Roll It + Chad Smash) — name them all in the header.
+    games = sorted({w["game"] for w in wins if w["game"]})
+    game = games[0] if len(games) == 1 else " + ".join(games)
     return jsonify({"brand": brand, "label": BRAND_LABELS.get(brand, brand), "game": game, "wins": wins, "totals": totals})
 
 
