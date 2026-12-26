@@ -115,15 +115,23 @@ def collect(date, game_reports, ledger_rows, brands, labels):
 def _tot(item):
     ps = item["players"]
     if item["source"] == "game":
-        played = [p for p in ps if (p.get("rounds") or 0) > 0]
+        # free promo-link plays (free_rounds/free_won) are kept apart by the game report; count them too
+        fr = lambda p: int(p.get("free_rounds") or 0)
+        fw = lambda p: float(p.get("free_won") or 0)
+        played = [p for p in ps if int(p.get("rounds") or 0) + fr(p) > 0]
         return {"players": len(ps), "played": len(played),
-                "links": sum(int(p.get("links_issued") or p.get("links") or 0) for p in ps),
-                "plays": sum(int(p.get("rounds") or 0) for p in ps),
-                "won": round(sum(float(p.get("won") or 0) for p in ps), 2),
+                "links": sum(int(p.get("links_issued") or p.get("links") or 0) + int(p.get("free_links") or 0) for p in ps),
+                "plays": sum(int(p.get("rounds") or 0) + fr(p) for p in ps),
+                "won": round(sum(float(p.get("won") or 0) + fw(p) for p in ps), 2),
+                "free_plays": sum(fr(p) for p in ps), "free_won": round(sum(fw(p) for p in ps), 2),
                 "deposit": round(sum(float(p.get("depAmount") or 0) for p in ps), 2),
                 "turnover": round(sum(float(p.get("turnover") or 0) for p in ps), 2)}
     return {"players": len(ps), "played": len(ps), "links": None, "plays": sum(p["rounds"] for p in ps),
-            "won": item["ledger"]["amount"], "deposit": None, "turnover": None}
+            "won": item["ledger"]["amount"], "deposit": None, "turnover": None, "free_plays": 0, "free_won": 0}
+
+
+def _free_txt(t):
+    return f" (incl. {t['free_plays']} free · {peso(t['free_won'])})" if t["free_plays"] else ""
 
 
 def peso(v):
@@ -163,60 +171,65 @@ def build_xlsx(date, items, summary=True):
     ws["A2"] = ("Players / links / plays / won / deposit / turnover come from each game's report page. "
                 "Wins, credited and pending come from the wins ledger. '-' = not tracked for that game.")
     ws["A2"].font = Font(name="Arial", italic=True, color="6B7280")
-    cols = ["Site", "Game", "Players with link", "Players who played", "Links issued", "Plays", "Won (₱)",
-            "Deposit (₱)", "Turnover (₱)", "Ledger wins", "Credited", "Pending", "Note"]
+    cols = ["Site", "Game", "Players with link", "Players who played", "Links issued", "Plays (incl. free)",
+            "Won (₱, incl. free)", "Deposit (₱)", "Turnover (₱)", "Ledger wins", "Credited", "Pending", "Free plays",
+            "Free won (₱)", "Note"]
     header(ws, 4, cols)
     r = 5
     for it in items:
         t = _tot(it)
         vals = [it["label"], it["game"], t["players"], t["played"], t["links"], t["plays"], t["won"],
                 t["deposit"], t["turnover"], it["ledger"]["wins"], it["ledger"]["credited"], it["ledger"]["pending"],
-                it["error"] or ("from ledger (no game report)" if it["source"] == "ledger" else "")]
+                t["free_plays"], t["free_won"], it["error"] or ("from ledger (no game report)" if it["source"] == "ledger" else "")]
         for i, v in enumerate(vals, 1):
             c = ws.cell(row=r, column=i, value="-" if v is None else v)
             c.font, c.border = body_font, thin
-            if i in (7, 8, 9) and v is not None:
+            if i in (7, 8, 9, 14) and v is not None:
                 c.number_format = peso_fmt
-            elif i in (3, 4, 5, 6, 10, 11, 12) and v is not None:
+            elif i in (3, 4, 5, 6, 10, 11, 12, 13) and v is not None:
                 c.number_format = int_fmt
         r += 1
     ws.cell(row=r, column=1, value="Total").font = bold
-    for i in range(3, 13):
+    for i in range(3, 15):
         L = get_column_letter(i)
         c = ws.cell(row=r, column=i, value=f"=SUM({L}5:{L}{r - 1})")
         c.font = bold
-        c.number_format = peso_fmt if i in (7, 8, 9) else int_fmt
-    for i, w in enumerate([16, 22, 12, 12, 11, 9, 13, 14, 15, 11, 10, 10, 30], 1):
+        c.number_format = peso_fmt if i in (7, 8, 9, 14) else int_fmt
+    for i, w in enumerate([16, 22, 12, 12, 11, 11, 14, 14, 15, 11, 10, 10, 10, 12, 30], 1):
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.row_dimensions[4].height = 32
     ws.freeze_panes = "A5"
 
-    pcols = ["Account", "Name", "Links issued", "Plays", "Won (₱)", "Deposit (₱)", "Deposit count", "Turnover (₱)"]
+    pcols = ["Account", "Name", "Links issued", "Plays", "Won (₱)", "Free plays", "Free won (₱)", "Deposit (₱)",
+             "Deposit count", "Turnover (₱)"]
+    money_cols, int_cols = (5, 7, 8, 10), (3, 4, 6, 9)
     for it in items:
         s = wb.create_sheet(it["label"][:31].replace("/", "-").replace("'", ""))
         s["A1"] = f"{it['label']} — {it['game'] or 'game'} — {date}"
         s["A1"].font = Font(name="Arial", bold=True, size=12)
         header(s, 3, pcols)
-        ps = sorted(it["players"], key=lambda p: (-float(p.get("won") or 0), -int(p.get("rounds") or 0)))
+        ps = sorted(it["players"], key=lambda p: (-(float(p.get("won") or 0) + float(p.get("free_won") or 0)),
+                                                  -(int(p.get("rounds") or 0) + int(p.get("free_rounds") or 0))))
         for j, p in enumerate(ps, 4):
             vals = [p.get("account"), p.get("name"), p.get("links_issued") or p.get("links"), p.get("rounds"),
-                    p.get("won"), p.get("depAmount"), p.get("depCount"), p.get("turnover")]
+                    p.get("won"), p.get("free_rounds") or 0, p.get("free_won") or 0, p.get("depAmount"),
+                    p.get("depCount"), p.get("turnover")]
             for i, v in enumerate(vals, 1):
                 c = s.cell(row=j, column=i, value=v)
                 c.font = body_font
-                c.number_format = peso_fmt if i in (5, 6, 8) else (int_fmt if i in (3, 4, 7) else "General")
+                c.number_format = peso_fmt if i in money_cols else (int_fmt if i in int_cols else "General")
         if not ps:
             s["A4"] = "No links issued this day."
             s["A4"].font = Font(name="Arial", italic=True, color="6B7280")
         else:
             end = 3 + len(ps)
             s.cell(row=end + 1, column=1, value="Total").font = bold
-            for i in range(3, 9):
+            for i in range(3, 11):
                 L = get_column_letter(i)
                 c = s.cell(row=end + 1, column=i, value=f"=SUM({L}4:{L}{end})")
                 c.font = bold
-                c.number_format = peso_fmt if i in (5, 6, 8) else int_fmt
-        for i, w in enumerate([18, 28, 12, 9, 13, 14, 13, 15], 1):
+                c.number_format = peso_fmt if i in money_cols else int_fmt
+        for i, w in enumerate([18, 28, 12, 9, 13, 10, 12, 14, 13, 15], 1):
             s.column_dimensions[get_column_letter(i)].width = w
         s.freeze_panes = "A4"
     if not summary:
@@ -237,7 +250,7 @@ def summary_text(date, items):
         tp += t["played"]
         tplays += t["plays"]
         led = it["ledger"]
-        lines.append(f"<b>{it['label']}</b> · {t['played']} played · {t['plays']} plays · won {peso(t['won'])}"
+        lines.append(f"<b>{it['label']}</b> · {t['played']} played · {t['plays']} plays · won {peso(t['won'])}{_free_txt(t)}"
                      + (f" · dep {peso(t['deposit'])}" if t["deposit"] is not None else "")
                      + f" · credited {led['credited']}/{led['wins']}"
                      + (" ⚠️" if it["error"] else ""))
@@ -254,7 +267,7 @@ def fname(date, item):
 def brand_caption(date, item):
     t, led = _tot(item), item["ledger"]
     lines = [f"<b>{item['label']}</b> · {item['game'] or 'game'} · {date}",
-             f"{t['played']} played · {t['plays']} plays · won {peso(t['won'])}"
+             f"{t['played']} played · {t['plays']} plays · won {peso(t['won'])}{_free_txt(t)}"
              + (f" · dep {peso(t['deposit'])} · turnover {peso(t['turnover'])}" if t["deposit"] is not None else ""),
              f"Credited {led['credited']}/{led['wins']}"]
     if item["error"]:
