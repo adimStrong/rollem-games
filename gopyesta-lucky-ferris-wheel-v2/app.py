@@ -84,6 +84,7 @@ ROUNDS_PER_DAY = int(os.environ.get("ROUNDS_PER_DAY", "5"))   # 2026-10-30: max 
 DEP_FROM = os.environ.get("DEP_FROM", "12:00")   # deposits counted from (inclusive, HH:MM)
 DEP_TO = os.environ.get("DEP_TO", "21:00")       # deposits counted until (exclusive)
 PLAY_UNTIL = os.environ.get("PLAY_UNTIL", "23:59")   # spins stay usable to end of day; the link still dies at midnight (biz_date)
+PLAY_FROM = os.environ.get("PLAY_FROM", DEP_FROM)    # spins playable from (free links check this; defaults to DEP_FROM like cg3)
 MIN_PRIZE = min(p["amt"] for p in LIVE_PRIZES)
 MAX_PRIZE = max(p["amt"] for p in PRIZES)
 
@@ -138,12 +139,6 @@ def db(autocommit=True):
 
 def init_db():
     with db() as conn, conn.cursor() as cur:
-        # Every gunicorn worker imports this module, so every worker runs init_db(). An
-        # ALTER TABLE with real work to do takes AccessExclusiveLock, and two workers racing the
-        # same relation DEADLOCK -- the worker fails to boot and gunicorn shuts the master down.
-        # Serialise the migration: the loser waits, then finds the IF NOT EXISTS clauses already
-        # satisfied. The session lock is released when `with db()` closes the connection.
-        cur.execute("SELECT pg_advisory_lock(%s)", (_INIT_LOCK,))
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS cg_sessions (
@@ -242,7 +237,6 @@ MILESTONES = sorted(([int(n), int(a)] for n, a in json.loads(os.environ.get("MIL
 MAX_WIN = int(float(os.environ.get("MAX_WIN", "300")))   # JD: "no win above 300" — hard ceiling on any spin
 assert all(a <= MAX_WIN for _, a in MILESTONES), "a MILESTONES amount is above MAX_WIN"
 _MS_LOCK = int(hashlib.sha256(("fw2-milestone:" + os.environ.get("BRAND", "gopyesta")).encode()).hexdigest()[:15], 16)
-_INIT_LOCK = int(hashlib.sha256(("fw2-init:" + os.environ.get("BRAND", "")).encode()).hexdigest()[:15], 16)
 
 
 def milestone_prize(cur) -> int:
