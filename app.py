@@ -84,6 +84,7 @@ ROUNDS_PER_DAY = int(os.environ.get("ROUNDS_PER_DAY", "5"))   # 2026-10-30: max 
 DEP_FROM = os.environ.get("DEP_FROM", "12:00")   # deposits counted from (inclusive, HH:MM)
 DEP_TO = os.environ.get("DEP_TO", "21:00")       # deposits counted until (exclusive)
 PLAY_UNTIL = os.environ.get("PLAY_UNTIL", "23:59")   # spins stay usable to end of day; the link still dies at midnight (biz_date)
+PLAY_FROM = os.environ.get("PLAY_FROM", DEP_FROM)    # spins playable from (free links check this; defaults to DEP_FROM like cg3)
 MIN_PRIZE = min(p["amt"] for p in LIVE_PRIZES)
 MAX_PRIZE = max(p["amt"] for p in PRIZES)
 
