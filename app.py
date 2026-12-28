@@ -137,8 +137,17 @@ def db(autocommit=True):
     return conn
 
 
+_INIT_LOCK = int(hashlib.sha256(("fw2-init:" + os.environ.get("BRAND", "")).encode()).hexdigest()[:15], 16)
+
+
 def init_db():
     with db() as conn, conn.cursor() as cur:
+        # Every gunicorn worker imports this module, so every worker runs init_db(). An
+        # ALTER TABLE with real work to do takes AccessExclusiveLock, and two workers racing the
+        # same relation DEADLOCK -- the worker fails to boot and gunicorn shuts the master down.
+        # Serialise the migration: the loser waits, then finds the IF NOT EXISTS clauses already
+        # satisfied. The session lock is released when `with db()` closes the connection.
+        cur.execute("SELECT pg_advisory_lock(%s)", (_INIT_LOCK,))
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS cg_sessions (
