@@ -753,8 +753,9 @@ def links_today():
         date_to = t
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
         cur.execute(
-            "SELECT user_id, account, MAX(name) AS name, MAX(created_at) AS last_link_at "
-            "FROM cg_sessions WHERE biz_date BETWEEN %s AND %s AND NOT free GROUP BY user_id, account", (date_from, date_to))
+            "SELECT user_id, account, MAX(name) AS name, MAX(created_at) AS last_link_at, "
+            "COUNT(*) FILTER (WHERE free) AS free_links "
+            "FROM cg_sessions WHERE biz_date BETWEEN %s AND %s GROUP BY user_id, account", (date_from, date_to))
         players = {r["user_id"]: dict(r) for r in cur.fetchall()}
         # In-game ID shown next to the username -- same "GP"+referral_code format find_user()
         # accepts for lookup, so staff can search by whichever one they were given.
@@ -768,14 +769,20 @@ def links_today():
         # inflate the count. 2026-10-31: changed so Links lines up with Rounds for the normal
         # flow (each paid round auto-issues a fresh code before the next pick).
         cur.execute(
-            "SELECT user_id, COUNT(DISTINCT code) AS links, COUNT(*) AS rounds, "
-            "COALESCE(SUM(amount) FILTER (WHERE status='paid'),0) AS won "
-            "FROM fw_spins WHERE biz_date BETWEEN %s AND %s AND NOT free GROUP BY user_id", (date_from, date_to))
+            "SELECT user_id, COUNT(DISTINCT code) FILTER (WHERE NOT free) AS links, "
+            "COUNT(*) FILTER (WHERE NOT free) AS rounds, "
+            "COALESCE(SUM(amount) FILTER (WHERE status='paid' AND NOT free),0) AS won, "
+            "COUNT(*) FILTER (WHERE free) AS free_rounds, "
+            "COALESCE(SUM(amount) FILTER (WHERE status='paid' AND free),0) AS free_won "
+            "FROM fw_spins WHERE biz_date BETWEEN %s AND %s GROUP BY user_id", (date_from, date_to))
         for r in cur.fetchall():
             if r["user_id"] in players:
                 players[r["user_id"]]["links"] = int(r["links"])
                 players[r["user_id"]]["rounds"] = int(r["rounds"])
-                players[r["user_id"]]["won"] = int(r["won"])
+                players[r["user_id"]]["won"] = round(float(r["won"] or 0), 2)   # centavo prizes (P7.77)
+                # promo free races are shown apart, same fields as the other games' reports
+                players[r["user_id"]]["free_rounds"] = int(r["free_rounds"] or 0)
+                players[r["user_id"]]["free_won"] = round(float(r["free_won"] or 0), 2)
         # Deposit amount/count -- same DEP_FROM/DEP_TO time-of-day window the wheel itself counts
         # (window_deposits()), so this matches what each player's own goal progress showed.
         cur.execute(
@@ -800,6 +807,9 @@ def links_today():
         r.setdefault("links", 0)
         r.setdefault("rounds", 0)
         r.setdefault("won", 0)
+        r.setdefault("free_rounds", 0)
+        r.setdefault("free_won", 0)
+        r["free_links"] = int(r.get("free_links") or 0)
         r.setdefault("depAmount", 0)
         r.setdefault("depCount", 0)
         r.setdefault("turnover", 0)
