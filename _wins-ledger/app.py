@@ -288,6 +288,8 @@ def list_wins():
         clauses.append("done=TRUE AND revoked=FALSE")
     elif status == "revoked":
         clauses.append("revoked=TRUE")
+    if request.args.get("play") in ("free", "regular"):   # FREE PLAY filter
+        clauses.append("promo=TRUE" if request.args["play"] == "free" else "promo=FALSE")
     date_range_clauses(request.args, clauses, params)
     where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     params.append(limit)
@@ -316,6 +318,8 @@ def export_wins_csv():
         clauses.append("done=TRUE AND revoked=FALSE")
     elif status == "revoked":
         clauses.append("revoked=TRUE")
+    if request.args.get("play") in ("free", "regular"):   # FREE PLAY filter
+        clauses.append("promo=TRUE" if request.args["play"] == "free" else "promo=FALSE")
     date_range_clauses(request.args, clauses, params)
     where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     with db() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
